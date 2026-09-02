@@ -1,0 +1,72 @@
+{
+ "case_id": 277,
+ "graph_id": 5,
+ "L1": ":b/:e",
+ "L2": "(:c|^:f)/:c?",
+ "L": ":b/:e/(:c|^:f)/:c?",
+ "q_combined": "PREFIX : <http://rpt.example.org#> SELECT DISTINCT ?a ?c WHERE { ?a :b/:e/(:c|^:f)/:c? ?c }",
+ "q_split": "PREFIX : <http://rpt.example.org#> SELECT DISTINCT ?a ?c WHERE { ?a :b/:e ?b . ?b (:c|^:f)/:c? ?c }",
+ "ref": [
+  [
+   "N3",
+   "N4"
+  ],
+  [
+   "N5",
+   "N2"
+  ],
+  [
+   "N5",
+   "N3"
+  ],
+  [
+   "N5",
+   "N5"
+  ]
+ ],
+ "combined": [
+  [
+   "N3",
+   "N4"
+  ],
+  [
+   "N5",
+   "N0"
+  ],
+  [
+   "N5",
+   "N2"
+  ],
+  [
+   "N5",
+   "N3"
+  ],
+  [
+   "N5",
+   "N5"
+  ]
+ ],
+ "split": [
+  [
+   "N3",
+   "N4"
+  ],
+  [
+   "N5",
+   "N0"
+  ],
+  [
+   "N5",
+   "N2"
+  ],
+  [
+   "N5",
+   "N3"
+  ],
+  [
+   "N5",
+   "N5"
+  ]
+ ],
+ "detail": "comb_extra=[('N5', 'N0')] comb_miss=[] split_extra=[('N5', 'N0')] split_miss=[] comb_vs_split_extra=[] split_vs_comb_extra=[]"
+}

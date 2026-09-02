@@ -1,0 +1,7 @@
+  [171] server CRASHED on q_combined (restarted): HTTP error: Remote end closed connection without response
+  [171] server CRASHED on q_split (restarted): HTTP error: Remote end closed connection without response
+  [171] server_crash
+
+ran 320 cases -> data/results_s12.csv
+status counts: {'ok': 319, 'server_crash': 1}
+elapsed: 5.0s

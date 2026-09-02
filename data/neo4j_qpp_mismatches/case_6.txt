@@ -1,0 +1,33 @@
+{
+ "case_id": 6,
+ "graph_id": 0,
+ "groups": [
+  [
+   "b",
+   2,
+   3
+  ]
+ ],
+ "q_var": "MATCH (a)-[:B*2..3]->(c) RETURN DISTINCT a.id AS a, c.id AS c",
+ "q_qpp": "MATCH (a) (()-[:B]->()){2,3} (c) RETURN DISTINCT a.id AS a, c.id AS c",
+ "L_desc": ":b^{2..3}",
+ "var": [
+  [
+   "0_N2",
+   "0_N5"
+  ]
+ ],
+ "qpp": [
+  [
+   "0_N2",
+   "0_N5"
+  ]
+ ],
+ "walk_ref": [
+  [
+   "N2",
+   "N5"
+  ]
+ ],
+ "detail": "var=[('0_N2', '0_N5')] qpp=[('0_N2', '0_N5')] var_extra=[('0_N2', '0_N5')] qpp_extra=[('0_N2', '0_N5')] ref=[('N2', 'N5')]"
+}

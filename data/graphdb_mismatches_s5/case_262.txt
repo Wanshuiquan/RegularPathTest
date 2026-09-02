@@ -1,0 +1,48 @@
+{
+ "case_id": 262,
+ "graph_id": 5,
+ "L1": "^:f|^:d/:c|:f|^:b",
+ "L2": "(:b+|:b|:c+)/(:a?|:f+|:e+)/(:e|:b|:e)/(^:b|:c|:a)/:e?",
+ "L": "(^:f|^:d/:c|:f|^:b)/(:b+|:b|:c+)/(:a?|:f+|:e+)/(:e|:b|:e)/(^:b|:c|:a)/:e?",
+ "q_combined": "PREFIX : <http://rpt.example.org#> SELECT ?a ?c WHERE { ?a (^:f|^:d/:c|:f|^:b)/(:b+|:b|:c+)/(:a?|:f+|:e+)/(:e|:b|:e)/(^:b|:c|:a)/:e? ?c }",
+ "q_split": "PREFIX : <http://rpt.example.org#> SELECT ?a ?c WHERE { ?a ^:f|^:d/:c|:f|^:b ?b . ?b (:b+|:b|:c+)/(:a?|:f+|:e+)/(:e|:b|:e)/(^:b|:c|:a)/:e? ?c }",
+ "ref": [
+  [
+   "N6",
+   "N2"
+  ],
+  [
+   "N6",
+   "N3"
+  ]
+ ],
+ "combined": [
+  [
+   "N6",
+   "N2"
+  ],
+  [
+   "N6",
+   "N3"
+  ],
+  [
+   "N6",
+   "N6"
+  ]
+ ],
+ "split": [
+  [
+   "N6",
+   "N2"
+  ],
+  [
+   "N6",
+   "N3"
+  ],
+  [
+   "N6",
+   "N6"
+  ]
+ ],
+ "detail": "comb_extra=[('N6', 'N6')] comb_miss=[] split_extra=[('N6', 'N6')] split_miss=[] comb_vs_split_extra=[] split_vs_comb_extra=[]"
+}

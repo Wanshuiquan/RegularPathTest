@@ -1,0 +1,12 @@
+seed,ok,oracle_mismatch,combined_ref_mismatch_split_ref_mismatch,oracle_mismatch_combined_ref_mismatch,query_error
+1,399,0,1,0,0
+2,397,0,2,1,0
+3,400,0,0,0,0
+4,399,0,1,0,0
+5,396,0,3,1,0
+6,397,0,3,0,0
+7,400,0,0,0,0
+8,400,0,0,0,0
+9,399,0,0,1,0
+10,400,0,0,0,0
+TOTAL,3987,0,10,3,0

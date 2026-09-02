@@ -1,0 +1,437 @@
+case_id,graph_id,L1,L2,L,status,detail
+1,0,:a?/^:b+/(:a|:a|:b),:b,:a?/^:b+/(:a|:a|:b)/:b,ok,
+2,0,:b?|:c|:b|:a,:b/:c/^:c|:c/:c/:b|^:a/:b,(:b?|:c|:b|:a)/(:b/:c/^:c|:c/:c/:b|^:a/:b),ok,
+3,0,(:c|:c)*,"(:c/:b){1,1}","(:c|:c)*/(:c/:b){1,1}",ok,
+4,0,:a+/:a*|:b,^:a+,(:a+/:a*|:b)/^:a+,ok,
+5,0,((:a|:c|:c)+)*,:c|:a,((:a|:c|:c)+)*/(:c|:a),server_crash,"q_combined crashed MillenniumDB server
+query: MATCH (?a)=[((:a|:c|:c)+)*/(:c|:a)]=>(?c) RETURN DISTINCT ?a,?c
+error: HTTP error: Remote end closed connection without response ; q_split crashed MillenniumDB server
+query: MATCH (?a)=[((:a|:c|:c)+)*]=>(?b), (?b)=[:c|:a]=>(?c) RETURN DISTINCT ?a,?c
+error: HTTP error: Remote end closed connection without response"
+6,0,:a,:b,:a/:b,ok,
+7,0,:b*,:a/:b,:b*/:a/:b,ok,
+8,0,^:b*,:a,^:b*/:a,ok,
+9,0,^:b,":b/:c/(^:b{2,4}){1,2}","^:b/:b/:c/(^:b{2,4}){1,2}",ok,
+10,0,^:a/:b/^:a,:a,^:a/:b/^:a/:a,ok,
+11,0,:a+,:b+,:a+/:b+,ok,
+12,0,(^:a*)?,(:d/:b)+,(^:a*)?/(:d/:b)+,ok,
+13,0,":a{2,3}",:a,":a{2,3}/:a",ok,
+14,0,"(:a/:b/:b){0,2}",^:b/:b/^:b,"(:a/:b/:b){0,2}/^:b/:b/^:b",incomplete_split,"split missing 1 pairs that combined/reference have, e.g. [('N1', 'N2')]"
+15,0,:f,"^:a{2,4}",":f/^:a{2,4}",ok,
+16,0,(:c|:a|:a)?,":c{1,2}","(:c|:a|:a)?/:c{1,2}",ok,
+17,0,(^:a|:a)/(:b|:d)/:d/^:a/:b/:b/:a/^:b+/(:d+)*,":b{1,3}","(^:a|:a)/(:b|:d)/:d/^:a/:b/:b/:a/^:b+/(:d+)*/:b{1,3}",server_crash,"q_combined crashed MillenniumDB server
+query: MATCH (?a)=[(^:a|:a)/(:b|:d)/:d/^:a/:b/:b/:a/^:b+/(:d+)*/:b{1,3}]=>(?c) RETURN DISTINCT ?a,?c
+error: HTTP error: Remote end closed connection without response ; q_split crashed MillenniumDB server
+query: MATCH (?a)=[(^:a|:a)/(:b|:d)/:d/^:a/:b/:b/:a/^:b+/(:d+)*]=>(?b), (?b)=[:b{1,3}]=>(?c) RETURN DISTINCT ?a,?c
+error: HTTP error: Remote end closed connection without response"
+18,0,:b,:a+,:b/:a+,ok,
+19,0,":a*|:b{2,2}|^:b?",:a/:a/:a|:a|^:a|^:b|^:b|:b|:b,"(:a*|:b{2,2}|^:b?)/(:a/:a/:a|:a|^:a|^:b|^:b|:b|:b)",incomplete_split,"split missing 4 pairs that combined/reference have, e.g. [('N1', 'N1'), ('N1', 'N2'), ('N1', 'N3'), ('N3', 'N1')]"
+20,0,"(:b{2,3}|^:f{0,2}|^:f/^:a/:b){1,2}",(:f|:a)/(:b|:f|:f)/:b*,"(:b{2,3}|^:f{0,2}|^:f/^:a/:b){1,2}/(:f|:a)/(:b|:f|:f)/:b*",ok,
+21,0,":a{2,2}","(:b{2,3}){2,2}",":a{2,2}/(:b{2,3}){2,2}",ok,
+22,0,:d*,^:e|:b|:e,:d*/(^:e|:b|:e),incomplete_split,"split missing 1 pairs that combined/reference have, e.g. [('N2', 'N1')]"
+23,0,:f/:b/:f,":a/(^:e{1,3}){1,1}/(^:e{1,3})*",":f/:b/:f/:a/(^:e{1,3}){1,1}/(^:e{1,3})*",ok,
+24,0,":e{0,2}|:a|:a|:e|:a",^:e|:a,"(:e{0,2}|:a|:a|:e|:a)/(^:e|:a)",ok,
+25,0,"((:a/:b){1,1}){2,4}",:a|:b|:b,"((:a/:b){1,1}){2,4}/(:a|:b|:b)",ok,
+26,0,(:b*)+,:b,(:b*)+/:b,ok,
+27,0,(^:c|:b|:c)/(^:c|:a|:c)/^:c/:c,:a/:b/:a/:c/:a/:b,(^:c|:b|:c)/(^:c|:a|:c)/^:c/:c/:a/:b/:a/:c/:a/:b,ok,
+28,0,(:a|:b|^:a)*,:b,(:a|:b|^:a)*/:b,ok,
+29,0,":e/:b/^:b|:e{1,2}|:e",:a,"(:e/:b/^:b|:e{1,2}|:e)/:a",ok,
+30,0,"(^:d/:a{0,2}){2,4}",:b+,"(^:d/:a{0,2}){2,4}/:b+",ok,
+31,0,":a{1,1}|^:b{1,3}|:b+","(:a/^:b){2,3}","(:a{1,1}|^:b{1,3}|:b+)/(:a/^:b){2,3}",ok,
+32,0,"(:b{1,3})+|^:b|:a*|^:b/^:b/:a|^:a{0,1}",^:a,"((:b{1,3})+|^:b|:a*|^:b/^:b/:a|^:a{0,1})/^:a",incomplete_split,"split missing 2 pairs that combined/reference have, e.g. [('N1', 'N1'), ('N3', 'N1')]"
+33,0,:d/:b,^:a|^:a|:e,:d/:b/(^:a|^:a|:e),ok,
+34,0,:a/:c,:d/^:d*/^:a/:c,:a/:c/:d/^:d*/^:a/:c,ok,
+35,0,":d{0,1}","(:b/:e/^:e/(:d|:a)){1,3}",":d{0,1}/(:b/:e/^:e/(:d|:a)){1,3}",ok,
+36,0,^:e|:b|^:c,:a,(^:e|:b|^:c)/:a,ok,
+37,0,"^:a{2,4}/:b{0,1}/:b*",^:b|:b|^:a|:a|:b,"^:a{2,4}/:b{0,1}/:b*/(^:b|:b|^:a|:a|:b)",ok,
+38,0,^:b*/:a,"(:b+)+/(^:b/:a/:b|:b|^:a|:a|:b/:a/:a)/:b{2,2}/:b+","^:b*/:a/(:b+)+/(^:b/:a/:b|:b|^:a|:a|:b/:a/:a)/:b{2,2}/:b+",ok,
+39,0,(:e?)*,^:f/:e/:a,(:e?)*/^:f/:e/:a,ok,
+40,0,"((:a{0,2})+)*",":b{1,1}","((:a{0,2})+)*/:b{1,1}",server_crash,"q_combined crashed MillenniumDB server
+query: MATCH (?a)=[((:a{0,2})+)*/:b{1,1}]=>(?c) RETURN DISTINCT ?a,?c
+error: HTTP error: Remote end closed connection without response ; q_split crashed MillenniumDB server
+query: MATCH (?a)=[((:a{0,2})+)*]=>(?b), (?b)=[:b{1,1}]=>(?c) RETURN DISTINCT ?a,?c
+error: HTTP error: Remote end closed connection without response"
+41,1,"(:e{0,1})?","^:c{1,3}","(:e{0,1})?/^:c{1,3}",incomplete_split,"split missing 1 pairs that combined/reference have, e.g. [('N4', 'N6')]"
+42,1,^:e?,:b/:b/:d|:d/:d/:c|:e|:c|:a,^:e?/(:b/:b/:d|:d/:d/:c|:e|:c|:a),incomplete_split,"split missing 5 pairs that combined/reference have, e.g. [('N1', 'N6'), ('N3', 'N7'), ('N6', 'N4'), ('N7', 'N0'), ('N7', 'N6')]"
+43,1,"(:a{2,3})?",:f/:d/:c,"(:a{2,3})?/:f/:d/:c",ok,
+44,1,(:b|:b|:c)/:c/:a/:a,:a/:b/:c,(:b|:b|:c)/:c/:a/:a/:a/:b/:c,ok,
+45,1,"(:a|:a)/:c{0,2}/:b",^:c,"(:a|:a)/:c{0,2}/:b/^:c",ok,
+46,1,"(:d{1,1}){0,1}",:c,"(:d{1,1}){0,1}/:c",incomplete_split,"split missing 1 pairs that combined/reference have, e.g. [('N3', 'N7')]"
+47,1,:e,":e/(:a/:f/:f){1,3}",":e/:e/(:a/:f/:f){1,3}",ok,
+48,1,:c|:b|^:b,:f/:b/:e,(:c|:b|^:b)/:f/:b/:e,ok,
+49,1,:b*,":e{2,4}",":b*/:e{2,4}",ok,
+50,1,:d/:b/:c,:b/:c?/:a?/(:e|:c),:d/:b/:c/:b/:c?/:a?/(:e|:c),ok,
+51,1,(:a|:d|:b)/(:c|^:d|:c),"(:d+){1,1}","(:a|:d|:b)/(:c|^:d|:c)/(:d+){1,1}",ok,
+52,1,"(:d{2,4})+","(:d/^:d/^:f/^:e/:f/:b/:f){2,4}","(:d{2,4})+/(:d/^:d/^:f/^:e/:f/:b/:f){2,4}",ok,
+53,1,:e,:b/:f/:f,:e/:b/:f/:f,ok,
+54,1,:a/:f/:a,:f,:a/:f/:a/:f,ok,
+55,1,:e,:e,:e/:e,ok,
+56,1,":d?/:d{0,1}",^:e,":d?/:d{0,1}/^:e",incomplete_split,"split missing 1 pairs that combined/reference have, e.g. [('N0', 'N7')]"
+57,1,:a?,:e+,:a?/:e+,incomplete_split,"split missing 1 pairs that combined/reference have, e.g. [('N7', 'N0')]"
+58,1,"((:b{0,2})?){1,1}",(:d/:e)+,"((:b{0,2})?){1,1}/(:d/:e)+",ok,
+59,1,:a*,:b,:a*/:b,incomplete_split,"split missing 2 pairs that combined/reference have, e.g. [('N7', 'N8'), ('N8', 'N7')]"
+60,1,:c,^:d+/^:e|:c/:b/^:b/:a*/(:d|:c),:c/(^:d+/^:e|:c/:b/^:b/:a*/(:d|:c)),ok,
+61,1,":f/:f/(:e|:e|:f)/:d/(:e|:a{0,1})/(^:a|:d|:f){1,3}",:c,":f/:f/(:e|:e|:f)/:d/(:e|:a{0,1})/(^:a|:d|:f){1,3}/:c",ok,
+62,1,:c+,:b,:c+/:b,ok,
+63,1,:b,":a{1,1}|:c/:e/:d",":b/(:a{1,1}|:c/:e/:d)",ok,
+64,1,(:c|:f)*,:c,(:c|:f)*/:c,ok,
+65,1,"(:a{1,2})+|:f*|:d|:b*","(:b|:e|:f|:e{1,3})/(:d+){1,1}/(:d+)*/(:c?)+","((:a{1,2})+|:f*|:d|:b*)/(:b|:e|:f|:e{1,3})/(:d+){1,1}/(:d+)*/(:c?)+",server_crash,"q_combined crashed MillenniumDB server
+query: MATCH (?a)=[((:a{1,2})+|:f*|:d|:b*)/(:b|:e|:f|:e{1,3})/(:d+){1,1}/(:d+)*/(:c?)+]=>(?c) RETURN DISTINCT ?a,?c
+error: HTTP error: Remote end closed connection without response ; q_split crashed MillenniumDB server
+query: MATCH (?a)=[(:a{1,2})+|:f*|:d|:b*]=>(?b), (?b)=[(:b|:e|:f|:e{1,3})/(:d+){1,1}/(:d+)*/(:c?)+]=>(?c) RETURN DISTINCT ?a,?c
+error: HTTP error: Remote end closed connection without response"
+66,1,^:d*,^:a/:b/^:e,^:d*/^:a/:b/^:e,ok,
+67,1,:c|:f|^:d,:b/:a,(:c|:f|^:d)/:b/:a,ok,
+68,1,:f|:f|:e/:c/^:f,:f,(:f|:f|:e/:c/^:f)/:f,ok,
+69,1,:d|^:a,:c/:b/:e,(:d|^:a)/:c/:b/:e,ok,
+70,1,^:f,:a+/:e/:f/:d|:a/^:d/:e/(:a|:d)/^:b*,^:f/(:a+/:e/:f/:d|:a/^:d/:e/(:a|:d)/^:b*),ok,
+71,1,:a|:e|^:b,:d,(:a|:e|^:b)/:d,ok,
+72,1,"(:e|^:b|^:b){1,3}",:d/(:e|:d)/(:e|:c),"(:e|^:b|^:b){1,3}/:d/(:e|:d)/(:e|:c)",ok,
+73,1,:f,:f,:f/:f,ok,
+74,1,:b|:f,^:c|:a|:f,(:b|:f)/(^:c|:a|:f),ok,
+75,1,"(^:e|:e){2,4}","(:b|^:e){2,2}","(^:e|:e){2,4}/(:b|^:e){2,2}",ok,
+76,1,"(:f?){0,1}",":a{2,2}","(:f?){0,1}/:a{2,2}",ok,
+77,1,(:c*)?,"(:a/:e){2,2}/(:b+)?","(:c*)?/(:a/:e){2,2}/(:b+)?",ok,
+78,1,"(^:b{2,3})?",:d/:e/:b/^:b/^:a/(^:b|:a|^:e),"(^:b{2,3})?/:d/:e/:b/^:b/^:a/(^:b|:a|^:e)",ok,
+79,1,"(:d+){1,2}","(:e+/:a/:a/^:e{2,3})+","(:d+){1,2}/(:e+/:a/:a/^:e{2,3})+",ok,
+80,1,:c*|:f|^:e|:d,":b{2,3}","(:c*|:f|^:e|:d)/:b{2,3}",incomplete_split,"split missing 2 pairs that combined/reference have, e.g. [('N8', 'N7'), ('N8', 'N8')]"
+81,2,"(:b/^:b/:a){0,1}",:c/:e,"(:b/^:b/:a){0,1}/:c/:e",ok,
+82,2,^:b|:b|:c|:b+,:c,(^:b|:b|:c|:b+)/:c,ok,
+83,2,^:f/^:c/:f/:a/:e?,:f|:c|:c|:d|:b,^:f/^:c/:f/:a/:e?/(:f|:c|:c|:d|:b),ok,
+84,2,:a*,^:b/:a,:a*/^:b/:a,ok,
+85,2,"(^:e*){0,1}|(^:d*){2,2}/(^:d*)*|:c",(^:c/:d|:e/:b)/(:b|:f|:f)*,"((^:e*){0,1}|(^:d*){2,2}/(^:d*)*|:c)/(^:c/:d|:e/:b)/(:b|:f|:f)*",incomplete_split,"split missing 1 pairs that combined/reference have, e.g. [('N7', 'N2')]"
+86,2,^:a,^:d|^:a|:c,^:a/(^:d|^:a|:c),ok,
+87,2,":c|(:f{0,1})+|:f|:f|:c|:f",:e|:a,"(:c|(:f{0,1})+|:f|:f|:c|:f)/(:e|:a)",incomplete_split,"split missing 3 pairs that combined/reference have, e.g. [('N2', 'N3'), ('N7', 'N4'), ('N7', 'N6')]"
+88,2,(:c*|:a|:b|:a)?,^:c/:a,(:c*|:a|:b|:a)?/^:c/:a,ok,
+89,2,"^:f{1,2}",:f,"^:f{1,2}/:f",ok,
+90,2,^:f|^:a|:c,:f,(^:f|^:a|:c)/:f,ok,
+91,2,:a,(:f/:e/:c|^:f/:e/:c)/:d,:a/(:f/:e/:c|^:f/:e/:c)/:d,ok,
+92,2,"(:b{1,3}|:e{2,4})/(^:c|:f|:e)/^:e/:e?",:c,"(:b{1,3}|:e{2,4})/(^:c|:f|:e)/^:e/:e?/:c",ok,
+93,2,:b/:b,"^:b{1,2}|:c|:a|:d",":b/:b/(^:b{1,2}|:c|:a|:d)",ok,
+94,2,^:d*,:e/:f/:a/^:b*/^:c/(:b|^:c|:a|^:c),^:d*/:e/:f/:a/^:b*/^:c/(:b|^:c|:a|^:c),ok,
+95,2,(^:c?)?,:a/:b/:b,(^:c?)?/:a/:b/:b,ok,
+96,2,(:d|:d|:c)*,":f{1,3}/:a{1,3}/(:f|^:b|:e)","(:d|:d|:c)*/:f{1,3}/:a{1,3}/(:f|^:b|:e)",ok,
+97,2,^:a,^:c,^:a/^:c,ok,
+98,2,^:b,:d+/:f/:e?|:f/:f/:d,^:b/(:d+/:f/:e?|:f/:f/:d),ok,
+99,2,(^:a/:e/^:a)?,:a,(^:a/:e/^:a)?/:a,incomplete_split,"split missing 2 pairs that combined/reference have, e.g. [('N4', 'N6'), ('N8', 'N6')]"
+100,2,":e{1,1}/:c/^:c/^:b/:d/:e",:e,":e{1,1}/:c/^:c/^:b/:d/:e/:e",ok,
+101,2,":c{1,1}","(:e/:c){2,2}",":c{1,1}/(:e/:c){2,2}",ok,
+102,2,"(:c*|:f{2,3}|:d?)*","(:a|:f|:e){2,3}|:b{2,3}|:b|:c","(:c*|:f{2,3}|:d?)*/((:a|:f|:e){2,3}|:b{2,3}|:b|:c)",incomplete_split,"split missing 13 pairs that combined/reference have, e.g. [('N0', 'N4'), ('N0', 'N6'), ('N0', 'N7'), ('N0', 'N8'), ('N4', 'N4'), ('N4', 'N6')]"
+103,2,":c{0,2}",^:a/:c/(:c?)*,":c{0,2}/^:a/:c/(:c?)*",ok,
+104,2,"^:f{0,1}",^:c|:f|:d|:e+,"^:f{0,1}/(^:c|:f|:d|:e+)",incomplete_split,"split missing 9 pairs that combined/reference have, e.g. [('N2', 'N3'), ('N3', 'N3'), ('N4', 'N6'), ('N5', 'N1'), ('N5', 'N6'), ('N5', 'N7')]"
+105,2,^:c*,(:b/:f/:b)+,^:c*/(:b/:f/:b)+,incomplete_split,"split missing 1 pairs that combined/reference have, e.g. [('N0', 'N8')]"
+106,2,(:a/:f)?/(:d/:f)*,:e,(:a/:f)?/(:d/:f)*/:e,incomplete_split,"split missing 2 pairs that combined/reference have, e.g. [('N2', 'N3'), ('N7', 'N6')]"
+107,2,(:d?)*,^:d|:e|:c,(:d?)*/(^:d|:e|:c),incomplete_split,"split missing 2 pairs that combined/reference have, e.g. [('N2', 'N3'), ('N2', 'N8')]"
+108,2,(:b/:d)*,:d,(:b/:d)*/:d,incomplete_split,"split missing 6 pairs that combined/reference have, e.g. [('N0', 'N4'), ('N3', 'N3'), ('N5', 'N6'), ('N5', 'N8'), ('N6', 'N8'), ('N7', 'N5')]"
+109,2,:a|:f|^:f,":a{1,2}","(:a|:f|^:f)/:a{1,2}",ok,
+110,2,(^:c*)*,:e/:c/:d/:b,(^:c*)*/:e/:c/:d/:b,ok,
+111,2,:f/:b/:b|:b+,"(:b{1,2}){2,2}","(:f/:b/:b|:b+)/(:b{1,2}){2,2}",ok,
+112,2,:e,:f,:e/:f,ok,
+113,2,:e/:a,":e{2,4}/:a?",":e/:a/:e{2,4}/:a?",ok,
+114,2,:b|:b|:f,:e|^:b|:c,(:b|:b|:f)/(:e|^:b|:c),ok,
+115,2,":b/^:a/:b?/^:e{1,2}|(:f+)*",:c+,"(:b/^:a/:b?/^:e{1,2}|(:f+)*)/:c+",server_crash,"q_combined crashed MillenniumDB server
+query: MATCH (?a)=[(:b/^:a/:b?/^:e{1,2}|(:f+)*)/:c+]=>(?c) RETURN DISTINCT ?a,?c
+error: HTTP error: Remote end closed connection without response ; q_split crashed MillenniumDB server
+query: MATCH (?a)=[:b/^:a/:b?/^:e{1,2}|(:f+)*]=>(?b), (?b)=[:c+]=>(?c) RETURN DISTINCT ?a,?c
+error: HTTP error: Remote end closed connection without response"
+116,2,((:a|:b|:d)?)?,:c|:b,((:a|:b|:d)?)?/(:c|:b),ok,
+117,2,:b/^:b/:b|:e,:e,(:b/^:b/:b|:e)/:e,ok,
+118,2,^:b|:d,(:b/:d|:e|^:b)+,(^:b|:d)/(:b/:d|:e|^:b)+,ok,
+119,2,:c?,:f|:d|:e|:d/^:f,:c?/(:f|:d|:e|:d/^:f),incomplete_split,"split missing 9 pairs that combined/reference have, e.g. [('N0', 'N4'), ('N2', 'N3'), ('N3', 'N3'), ('N4', 'N6'), ('N5', 'N1'), ('N5', 'N6')]"
+120,2,:a/:f?/:b/^:f/:c/:e+,:b|^:d|^:b,:a/:f?/:b/^:f/:c/:e+/(:b|^:d|^:b),ok,
+121,3,:f/:e,":b/^:d/:b{2,2}|(^:a|:c)+|^:a",":f/:e/(:b/^:d/:b{2,2}|(^:a|:c)+|^:a)",ok,
+122,3,:a,"^:a{2,3}|:a{1,2}",":a/(^:a{2,3}|:a{1,2})",ok,
+123,3,:d,":b{2,2}",":d/:b{2,2}",ok,
+124,3,(:e+)+,:d|^:b|:a,(:e+)+/(:d|^:b|:a),ok,
+125,3,((:c/^:a)*)+,^:d/(:b|:b)/:c?,((:c/^:a)*)+/^:d/(:b|:b)/:c?,incomplete_split,"split missing 1 pairs that combined/reference have, e.g. [('N1', 'N3')]"
+126,3,^:e*,:d/:d/:b/:b,^:e*/:d/:d/:b/:b,ok,
+127,3,:b,"(:b|:e){2,3}",":b/(:b|:e){2,3}",ok,
+128,3,^:b,"(:b|:a|:e)/:b*/(:a|:b|:c)|:f{1,3}/(:b|:c|:d)","^:b/((:b|:a|:e)/:b*/(:a|:b|:c)|:f{1,3}/(:b|:c|:d))",ok,
+129,3,^:f?,:c/:e,^:f?/:c/:e,ok,
+130,3,"(^:b/:f/^:d?/(:a|:e|^:b)){0,2}",:b,"(^:b/:f/^:d?/(:a|:e|^:b)){0,2}/:b",ok,
+131,3,:e,^:b+|:b|:b|:c+,:e/(^:b+|:b|:b|:c+),ok,
+132,3,:e*,:e/:d|:e|:d|:d,:e*/(:e/:d|:e|:d|:d),incomplete_split,"split missing 2 pairs that combined/reference have, e.g. [('N1', 'N1'), ('N2', 'N1')]"
+133,3,"(:a{2,2}){2,3}/:b*",:b,"(:a{2,2}){2,3}/:b*/:b",ok,
+134,3,"(:f*|^:f*){1,1}/(:f*|^:f*)*",:a+,"(:f*|^:f*){1,1}/(:f*|^:f*)*/:a+",ok,
+135,3,((:e|:c|:a)?)*,:c/:d/^:e/^:c,((:e|:c|:a)?)*/:c/:d/^:e/^:c,ok,
+136,3,:b,"(:b{1,2}){1,1}/(:b{1,2})*",":b/(:b{1,2}){1,1}/(:b{1,2})*",ok,
+137,3,^:b,(:a|:c|:c)/:a,^:b/(:a|:c|:c)/:a,ok,
+138,3,:c?/^:e/:f,:b/^:f/^:b,:c?/^:e/:f/:b/^:f/^:b,ok,
+139,3,^:f/:a|:e|:b|:b,:e|:f|:a,(^:f/:a|:e|:b|:b)/(:e|:f|:a),ok,
+140,3,"(:e+){0,2}",:a/:f/:d,"(:e+){0,2}/:a/:f/:d",ok,
+141,3,"(:b/:b){1,2}",^:e|^:f|^:a,"(:b/:b){1,2}/(^:e|^:f|^:a)",ok,
+142,3,":d/:a/^:d{2,2}","(:b|:e){2,2}|(:f|:a|^:c)/(:c|^:f)",":d/:a/^:d{2,2}/((:b|:e){2,2}|(:f|:a|^:c)/(:c|^:f))",ok,
+143,3,"(:f{1,3}){1,3}",:e,"(:f{1,3}){1,3}/:e",ok,
+144,3,"^:f{1,1}",:d+|:b,"^:f{1,1}/(:d+|:b)",ok,
+145,3,(:d?)*,(^:a+)+/:d/:b/^:d/^:d*,(:d?)*/(^:a+)+/:d/:b/^:d/^:d*,ok,
+146,3,:b/^:c/:a,":b{2,4}",":b/^:c/:a/:b{2,4}",ok,
+147,3,"(:f*){1,2}",:b,"(:f*){1,2}/:b",ok,
+148,3,^:f,^:a|:a|:e,^:f/(^:a|:a|:e),ok,
+149,3,:f/:d,^:a,:f/:d/^:a,ok,
+150,3,:b/:c/:c|^:a/:a,:c,(:b/:c/:c|^:a/:a)/:c,ok,
+151,3,(:b/^:f/:b)+,:f,(:b/^:f/:b)+/:f,ok,
+152,3,:f?,"(:e|:b){2,4}",":f?/(:e|:b){2,4}",ok,
+153,3,:d+,":d{2,2}",":d+/:d{2,2}",ok,
+154,3,^:f,:a/:e,^:f/:a/:e,ok,
+155,3,:b/:d/:d/(:d|:b|:c)|:e,(:c+)+|(:a|:e|:f)/:e/:c*,(:b/:d/:d/(:d|:b|:c)|:e)/((:c+)+|(:a|:e|:f)/:e/:c*),ok,
+156,3,"(^:e/:a)*|:d|:e{2,3}/:b",:b|:d,"((^:e/:a)*|:d|:e{2,3}/:b)/(:b|:d)",incomplete_split,"split missing 4 pairs that combined/reference have, e.g. [('N1', 'N1'), ('N1', 'N3'), ('N2', 'N1'), ('N2', 'N3')]"
+157,3,"^:d/^:a|:e*|(:e|:f|:f)/:b+/:f{0,1}|:b?/^:f",:b/:b/^:b,"(^:d/^:a|:e*|(:e|:f|:f)/:b+/:f{0,1}|:b?/^:f)/:b/:b/^:b",ok,
+158,3,:f|^:b|^:e,:b|:d|:f,(:f|^:b|^:e)/(:b|:d|:f),ok,
+159,3,:c,^:f,:c/^:f,ok,
+160,3,^:e,":a{1,2}","^:e/:a{1,2}",ok,
+161,4,:b|:c|^:f,"(:c{1,2}){1,3}","(:b|:c|^:f)/(:c{1,2}){1,3}",ok,
+162,4,"(:a{2,2}){0,2}|(:f{0,1})+",":c/^:c|:b{2,3}","((:a{2,2}){0,2}|(:f{0,1})+)/(:c/^:c|:b{2,3})",incomplete_split,"split missing 1 pairs that combined/reference have, e.g. [('N0', 'N0')]"
+163,4,":c{2,2}|:c/:b|:b/:c/:f",:c/:c,"(:c{2,2}|:c/:b|:b/:c/:f)/:c/:c",ok,
+164,4,"((:b|^:b){1,3})?","((:f|^:c|:b){2,2}/(:f|^:c|:b)*){2,2}/((:f|^:c|:b){2,2}/(:f|^:c|:b)*)*","((:b|^:b){1,3})?/((:f|^:c|:b){2,2}/(:f|^:c|:b)*){2,2}/((:f|^:c|:b){2,2}/(:f|^:c|:b)*)*",ok,
+165,4,:d|:c|:b,(:c/:f|:f|:b|:b)/:b/(:d?)+,(:d|:c|:b)/(:c/:f|:f|:b|:b)/:b/(:d?)+,ok,
+166,4,:c/:a/:a/:f*/:f*,:b/(:c|:f|:f)?,:c/:a/:a/:f*/:f*/:b/(:c|:f|:f)?,ok,
+167,4,"(:f|:f)/:a{1,2}",:c+,"(:f|:f)/:a{1,2}/:c+",ok,
+168,4,:f*,:f+,:f*/:f+,ok,
+169,4,(:d|^:c|:b)*,:b,(:d|^:c|:b)*/:b,ok,
+170,4,"(:f{0,1})*",":a+/^:c{1,1}/:f+","(:f{0,1})*/:a+/^:c{1,1}/:f+",ok,
+171,4,:e?,^:b,:e?/^:b,incomplete_split,"split missing 2 pairs that combined/reference have, e.g. [('N2', 'N0'), ('N2', 'N1')]"
+172,4,(:c|:b|:d)?/:d/:b/:d/^:d/:d/:f/(:c|:d),:c,(:c|:b|:d)?/:d/:b/:d/^:d/:d/:f/(:c|:d)/:c,ok,
+173,4,:a|^:e,"((:e|:e){1,1}/(:e|:e)*){2,2}","(:a|^:e)/((:e|:e){1,1}/(:e|:e)*){2,2}",ok,
+174,4,:e/:f|:b/:b/^:e,^:f,(:e/:f|:b/:b/^:e)/^:f,ok,
+175,4,:b,(:c/:b/:f)+/(:f/^:c/^:b)*/:c*/^:b/:b/:c/^:c+,:b/(:c/:b/:f)+/(:f/^:c/^:b)*/:c*/^:b/:b/:c/^:c+,ok,
+176,4,"(:a+){0,1}|:c|:d{2,2}/:c{0,2}/^:f/:b/^:c",^:a/:f*/(:d|:c|:c),"((:a+){0,1}|:c|:d{2,2}/:c{0,2}/^:f/:b/^:c)/^:a/:f*/(:d|:c|:c)",ok,
+177,4,"(:a/:c){2,4}",:d/:b/:a|^:f+,"(:a/:c){2,4}/(:d/:b/:a|^:f+)",ok,
+178,4,"((^:b|:b|:a){0,2}){2,4}",:f|^:a,"((^:b|:b|:a){0,2}){2,4}/(:f|^:a)",incomplete_split,"split missing 1 pairs that combined/reference have, e.g. [('N4', 'N1')]"
+179,4,:f*|:b?,:a,(:f*|:b?)/:a,ok,
+180,4,"(:b+){2,4}/(:e+)?",^:b,"(:b+){2,4}/(:e+)?/^:b",ok,
+181,4,"(:f*){0,1}",(^:f/^:c)+,"(:f*){0,1}/(^:f/^:c)+",ok,
+182,4,:b/:f,":e/:f/^:f/:b{2,3}",":b/:f/:e/:f/^:f/:b{2,3}",ok,
+183,4,"((:e/:f){0,1}){1,2}",:f/^:b,"((:e/:f){0,1}){1,2}/:f/^:b",ok,
+184,4,:b,":c{1,2}|^:b|:b|:b",":b/(:c{1,2}|^:b|:b|:b)",ok,
+185,4,^:d*,":c{2,4}/:c","^:d*/:c{2,4}/:c",ok,
+186,4,:b|:c|^:c/^:b,":f/^:f{0,1}","(:b|:c|^:c/^:b)/:f/^:f{0,1}",ok,
+187,4,^:f/:f,"(:b/:b/:b/:c/^:f{2,2}){2,2}","^:f/:f/(:b/:b/:b/:c/^:f{2,2}){2,2}",ok,
+188,4,^:e*,":a/(^:e{1,1}|^:c{2,3})/(:e|:a|:a)*","^:e*/:a/(^:e{1,1}|^:c{2,3})/(:e|:a|:a)*",ok,
+189,4,:a|:a,(^:f|:f)/^:a+,(:a|:a)/(^:f|:f)/^:a+,ok,
+190,4,"(:e{1,2}){2,3}",:e/^:f/:c/:c*/(:f|:c|:e),"(:e{1,2}){2,3}/:e/^:f/:c/:c*/(:f|:c|:e)",ok,
+191,4,(:b+)*,:c/(^:c*|:f+|:c/:f/:c)/(:b+)*,(:b+)*/:c/(^:c*|:f+|:c/:f/:c)/(:b+)*,server_crash,"q_combined crashed MillenniumDB server
+query: MATCH (?a)=[(:b+)*/:c/(^:c*|:f+|:c/:f/:c)/(:b+)*]=>(?c) RETURN DISTINCT ?a,?c
+error: HTTP error: Remote end closed connection without response ; q_split crashed MillenniumDB server
+query: MATCH (?a)=[(:b+)*]=>(?b), (?b)=[:c/(^:c*|:f+|:c/:f/:c)/(:b+)*]=>(?c) RETURN DISTINCT ?a,?c
+error: HTTP error: Remote end closed connection without response"
+192,4,:b|:b|:c,"(^:b{2,2}){2,4}/(:b{2,3}){1,2}/(:b/:e/:f)+","(:b|:b|:c)/(^:b{2,2}){2,4}/(:b{2,3}){1,2}/(:b/:e/:f)+",ok,
+193,4,:e,"(:b/^:f){1,3}",":e/(:b/^:f){1,3}",ok,
+194,4,:f,:d|^:f|:d|:d|:c,:f/(:d|^:f|:d|:d|:c),ok,
+195,4,:c|:a,:b,(:c|:a)/:b,ok,
+196,4,:f,:b+/:b+,:f/:b+/:b+,ok,
+197,4,":d{1,2}",^:f,":d{1,2}/^:f",ok,
+198,4,:f|:b,:b|:f/:f,(:f|:b)/(:b|:f/:f),ok,
+199,4,:b|:f|:f,:d,(:b|:f|:f)/:d,ok,
+200,4,:b,":f+/:f{1,2}",":b/:f+/:f{1,2}",ok,
+201,5,":d{1,3}",:e,":d{1,3}/:e",ok,
+202,5,(^:a|^:a|:d)/:a+/^:c/:b/:d/:c?/:e,:c,(^:a|^:a|:d)/:a+/^:c/:b/:d/:c?/:e/:c,ok,
+203,5,":e{2,2}",:a/:d/:f|:d/:b/^:e,":e{2,2}/(:a/:d/:f|:d/:b/^:e)",ok,
+204,5,"(:f?)+/:c/:a/:a{2,2}/:d{1,3}",:b+,"(:f?)+/:c/:a/:a{2,2}/:d{1,3}/:b+",ok,
+205,5,((^:a/:a/:c)?)+,:d|^:e|:f,((^:a/:a/:c)?)+/(:d|^:e|:f),incomplete_split,"split missing 6 pairs that combined/reference have, e.g. [('N0', 'N1'), ('N1', 'N2'), ('N2', 'N0'), ('N4', 'N1'), ('N4', 'N6'), ('N8', 'N1')]"
+206,5,(:d+)?,":d/:d{2,3}/:c","(:d+)?/:d/:d{2,3}/:c",ok,
+207,5,"(:a/:b/:e|:b|:b|^:d){1,1}/(:a/:b/:e|:b|:b|^:d)*",:c,"(:a/:b/:e|:b|:b|^:d){1,1}/(:a/:b/:e|:b|:b|^:d)*/:c",ok,
+208,5,:d+,:b,:d+/:b,ok,
+209,5,"((:f/:a/:c){2,2}/(:f/:a/:c)*){0,1}",":f/:f|:a/:d|:e{2,3}|:a/:f","((:f/:a/:c){2,2}/(:f/:a/:c)*){0,1}/(:f/:f|:a/:d|:e{2,3}|:a/:f)",incomplete_split,"split missing 1 pairs that combined/reference have, e.g. [('N1', 'N0')]"
+210,5,^:d/(:e|^:f|:d)/:a*/:d/^:c/:d,":a{1,1}","^:d/(:e|^:f|:d)/:a*/:d/^:c/:d/:a{1,1}",ok,
+211,5,:f*|^:f+,:c,(:f*|^:f+)/:c,incomplete_split,"split missing 3 pairs that combined/reference have, e.g. [('N3', 'N8'), ('N4', 'N7'), ('N7', 'N8')]"
+212,5,:b/:b,":f|:e|(:e+){1,3}",":b/:b/(:f|:e|(:e+){1,3})",ok,
+213,5,:a/:b/:e/(:e|:e)/^:f?,(:b/:b+/:c)+,:a/:b/:e/(:e|:e)/^:f?/(:b/:b+/:c)+,ok,
+214,5,(:e|:d|:c)+/:a*/:e+/:e/:a*,"(:b/^:a/:f/^:a/:d/:f/:d){1,1}/(:b/^:a/:f/^:a/:d/:f/:d)*","(:e|:d|:c)+/:a*/:e+/:e/:a*/(:b/^:a/:f/^:a/:d/:f/:d){1,1}/(:b/^:a/:f/^:a/:d/:f/:d)*",ok,
+215,5,:f+,:b|:f,:f+/(:b|:f),ok,
+216,5,:d|:a|^:e,"(:d|:b|:b){2,4}","(:d|:a|^:e)/(:d|:b|:b){2,4}",ok,
+217,5,:b?,:c,:b?/:c,incomplete_split,"split missing 4 pairs that combined/reference have, e.g. [('N1', 'N7'), ('N2', 'N7'), ('N4', 'N7'), ('N7', 'N8')]"
+218,5,:e,:e/^:d,:e/:e/^:d,ok,
+219,5,"^:b{0,2}/(:c|:d|^:f)/(:a|:e)/(:f|:a|:f)/^:b",:b|:c,"^:b{0,2}/(:c|:d|^:f)/(:a|:e)/(:f|:a|:f)/^:b/(:b|:c)",ok,
+220,5,:e,"(^:b|:c|:d)/:b/:b/:b/(:e|^:b|:f|^:b/:e|:b{1,3})/:b+",":e/(^:b|:c|:d)/:b/:b/:b/(:e|^:b|:f|^:b/:e|:b{1,3})/:b+",ok,
+221,5,:b|:c/:c/:d,"(^:b+){2,4}","(:b|:c/:c/:d)/(^:b+){2,4}",ok,
+222,5,"(:b{1,1}/:d?/^:d){1,1}",^:c,"(:b{1,1}/:d?/^:d){1,1}/^:c",ok,
+223,5,:c/:f*|(:f|:f)/:d?/(:c|:f|:e)|:e,:a,(:c/:f*|(:f|:f)/:d?/(:c|:f|:e)|:e)/:a,ok,
+224,5,"^:a{0,2}",:d+,"^:a{0,2}/:d+",incomplete_split,"split missing 2 pairs that combined/reference have, e.g. [('N0', 'N1'), ('N4', 'N6')]"
+225,5,:a|:a,"(^:f{1,1}|:e|:d|:e|:e/:d/:e)+","(:a|:a)/(^:f{1,1}|:e|:d|:e|:e/:d/:e)+",ok,
+226,5,":c{2,2}",^:d/:a,":c{2,2}/^:d/:a",ok,
+227,5,:e+,(^:b|^:c)/:f/:d/:d/(^:b|:e|:e),:e+/(^:b|^:c)/:f/:d/:d/(^:b|:e|:e),ok,
+228,5,^:c,:b|:f|^:e,^:c/(:b|:f|^:e),ok,
+229,5,":e/:c/:e{2,4}",":c{1,2}",":e/:c/:e{2,4}/:c{1,2}",ok,
+230,5,:a,:e,:a/:e,ok,
+231,5,:d|:a,:c|:d,(:d|:a)/(:c|:d),ok,
+232,5,:d+,:c,:d+/:c,ok,
+233,5,"(:f|^:c)?/(:d/:d/:f){1,1}/(^:a/^:f/:a|:c/:d)",":a{2,2}","(:f|^:c)?/(:d/:d/:f){1,1}/(^:a/^:f/:a|:c/:d)/:a{2,2}",ok,
+234,5,:a?,":a{1,3}",":a?/:a{1,3}",ok,
+235,5,:c,^:a+/:b?,:c/^:a+/:b?,ok,
+236,5,:b/:d/^:a*,"(:b/^:b/:b/^:d/:e){2,2}",":b/:d/^:a*/(:b/^:b/:b/^:d/:e){2,2}",ok,
+237,5,^:c+,"(:e|:d|:c)/(:a/:b/:c){0,2}/(:e/:e/:d){0,2}","^:c+/(:e|:d|:c)/(:a/:b/:c){0,2}/(:e/:e/:d){0,2}",ok,
+238,5,(:b/:c)?,:b,(:b/:c)?/:b,incomplete_split,"split missing 2 pairs that combined/reference have, e.g. [('N3', 'N1'), ('N5', 'N6')]"
+239,5,:d,:f,:d/:f,ok,
+240,5,:d/:b/:b,"(^:b|:c|:b){2,4}",":d/:b/:b/(^:b|:c|:b){2,4}",ok,
+241,6,:b*,:f/:f/:f,:b*/:f/:f/:f,ok,
+242,6,:b/:b,:f/^:b,:b/:b/:f/^:b,ok,
+243,6,"(:f{0,1})*",:f/:b,"(:f{0,1})*/:f/:b",ok,
+244,6,":d{1,2}",:b,":d{1,2}/:b",ok,
+245,6,^:f,:f+,^:f/:f+,ok,
+246,6,^:e,"(:d{2,4}|:d/:b/:d)+","^:e/(:d{2,4}|:d/:b/:d)+",ok,
+247,6,:a*,:f/:b+/:a/(^:a/:a/:d)*/:a/:f/:d/^:d/^:a/:b,:a*/:f/:b+/:a/(^:a/:a/:d)*/:a/:f/:d/^:d/^:a/:b,ok,
+248,6,:f,":b|(:b+){1,2}",":f/(:b|(:b+){1,2})",ok,
+249,6,:b/:b*/:f/:f,((:f|:b)+)+,:b/:b*/:f/:f/((:f|:b)+)+,ok,
+250,6,:f,(:b|:f)/^:b/:b/:b/:f+,:f/(:b|:f)/^:b/:b/:b/:f+,ok,
+251,6,:f|:f,":b{1,1}","(:f|:f)/:b{1,1}",ok,
+252,6,":f|:f/:f/:f|^:f{1,1}",":b/^:b/:f{1,1}/:f/:b","(:f|:f/:f/:f|^:f{1,1})/:b/^:b/:f{1,1}/:f/:b",ok,
+253,6,:a,"^:b/:b{2,4}/:a/:f",":a/^:b/:b{2,4}/:a/:f",ok,
+254,6,":f{0,2}/(:b|:b|:f)/:b",:f/:b/:f/:b/:f,":f{0,2}/(:b|:b|:f)/:b/:f/:b/:f/:b/:f",ok,
+255,6,":a{0,2}",:f,":a{0,2}/:f",incomplete_split,"split missing 1 pairs that combined/reference have, e.g. [('N1', 'N2')]"
+256,6,:b/(:f|:f|:f)*/(:b|:b)*,:b+,:b/(:f|:f|:f)*/(:b|:b)*/:b+,ok,
+257,6,"^:a/^:b/:b|^:b/^:b|:b{1,1}",:f/:a/^:f,"(^:a/^:b/:b|^:b/^:b|:b{1,1})/:f/:a/^:f",ok,
+258,6,:e/:b/:a/:f,"((:f{1,1}){1,3}){2,2}",":e/:b/:a/:f/((:f{1,1}){1,3}){2,2}",ok,
+259,6,":b{0,1}","(:f|:f|:f)/^:b{1,3}/:f{0,1}",":b{0,1}/(:f|:f|:f)/^:b{1,3}/:f{0,1}",incomplete_split,"split missing 1 pairs that combined/reference have, e.g. [('N1', 'N3')]"
+260,6,^:f*/:b/:f/:b,:b|^:f|^:f,^:f*/:b/:f/:b/(:b|^:f|^:f),ok,
+261,6,(:d*)?,(:b|^:b|:b)+,(:d*)?/(:b|^:b|:b)+,incomplete_split,"split missing 4 pairs that combined/reference have, e.g. [('N2', 'N2'), ('N2', 'N3'), ('N3', 'N2'), ('N3', 'N3')]"
+262,6,"(^:f+){1,1}",^:d,"(^:f+){1,1}/^:d",ok,
+263,6,^:f*,":b/:f|:a{1,3}|^:f/:f/^:a|:a/:b/:f/:a?|:a","^:f*/(:b/:f|:a{1,3}|^:f/:f/^:a|:a/:b/:f/:a?|:a)",ok,
+264,6,":f/:f/^:d/:d{1,3}/:b+",^:b+,":f/:f/^:d/:d{1,3}/:b+/^:b+",ok,
+265,6,^:f*/:f*/:b/:f/:b/:f,"(:b{2,2})+/:f","^:f*/:f*/:b/:f/:b/:f/(:b{2,2})+/:f",ok,
+266,6,:f|:f,^:b,(:f|:f)/^:b,ok,
+267,6,:f/:b/:f,^:b/^:b/:f,:f/:b/:f/^:b/^:b/:f,ok,
+268,6,:c/:f/:a/:f/:b,"(:b|:f|:c)/:b|(:f|:f)/:a{1,3}/^:b{2,4}",":c/:f/:a/:f/:b/((:b|:f|:c)/:b|(:f|:f)/:a{1,3}/^:b{2,4})",ok,
+269,6,^:b+,":b{2,4}","^:b+/:b{2,4}",ok,
+270,6,:f/:c/:d/:d/:b*,":b/:b{2,2}/:d*/(:f|:c|:f)/^:c+/:f/:c/^:d",":f/:c/:d/:d/:b*/:b/:b{2,2}/:d*/(:f|:c|:f)/^:c+/:f/:c/^:d",ok,
+271,6,":b{1,2}",:f/:b/:d,":b{1,2}/:f/:b/:d",ok,
+272,6,(:b|:b)?,:b/:f/:b/^:b,(:b|:b)?/:b/:f/:b/^:b,ok,
+273,6,"(^:b|:f{1,2})/:a",:f/:f,"(^:b|:f{1,2})/:a/:f/:f",ok,
+274,6,(^:b|:c|:b)/:c*/^:b+|(:e?)?,":b{2,4}","((^:b|:c|:b)/:c*/^:b+|(:e?)?)/:b{2,4}",ok,
+275,6,:b,:f,:b/:f,ok,
+276,6,:b*,:f/(:f|:e?|^:a|:b|^:a),:b*/:f/(:f|:e?|^:a|:b|^:a),incomplete_split,"split missing 1 pairs that combined/reference have, e.g. [('N1', 'N2')]"
+277,6,"(:f{2,3})?","(^:d/:d/:c){2,3}","(:f{2,3})?/(^:d/:d/:c){2,3}",ok,
+278,6,"(:b?){2,3}|^:b{1,3}|:e/^:b?/:b+",":f+/:e/^:b/:e/(^:b{1,2}|:e/^:f)","((:b?){2,3}|^:b{1,3}|:e/^:b?/:b+)/:f+/:e/^:b/:e/(^:b{1,2}|:e/^:f)",ok,
+279,6,:e/:b,(:e|:e|^:a)+,:e/:b/(:e|:e|^:a)+,ok,
+280,6,:b+,(:c+|:f/:f)+,:b+/(:c+|:f/:f)+,ok,
+281,7,:d/^:e/:a,(:e|:e|^:b)/(^:c|:f),:d/^:e/:a/(:e|:e|^:b)/(^:c|:f),ok,
+282,7,:a/:c/:b,:e,:a/:c/:b/:e,ok,
+283,7,:b/(:d|^:f|:a|:b)/:a,":a/:d/:e{0,2}/:a{1,1}/:e/:e",":b/(:d|^:f|:a|:b)/:a/:a/:d/:e{0,2}/:a{1,1}/:e/:e",ok,
+284,7,(:f|:f)*,:e/^:e/:f/:a/:f/:c/:b/:a,(:f|:f)*/:e/^:e/:f/:a/:f/:c/:b/:a,ok,
+285,7,":c{1,3}/:c*/^:e/^:a/:e",:b,":c{1,3}/:c*/^:e/^:a/:e/:b",ok,
+286,7,:f|:c*,":f/^:a/^:b|^:f{2,3}|:f{2,2}","(:f|:c*)/(:f/^:a/^:b|^:f{2,3}|:f{2,2})",ok,
+287,7,"^:a{2,2}/:b","(:e/^:e){2,4}|^:a/:f/:a/:b{2,3}/:f?","^:a{2,2}/:b/((:e/^:e){2,4}|^:a/:f/:a/:b{2,3}/:f?)",ok,
+288,7,":b{0,1}",:e|:b,":b{0,1}/(:e|:b)",incomplete_split,"split missing 3 pairs that combined/reference have, e.g. [('N1', 'N4'), ('N2', 'N3'), ('N5', 'N8')]"
+289,7,"(:f/:b/:f/(:a|:a)/:d){0,1}",^:e/^:b/:b,"(:f/:b/:f/(:a|:a)/:d){0,1}/^:e/^:b/:b",incomplete_split,"split missing 1 pairs that combined/reference have, e.g. [('N4', 'N1')]"
+290,7,:f/:a?/:c?,"(^:a+|^:c/:f|:b{1,1}){2,2}/(^:a+|^:c/:f|:b{1,1})*",":f/:a?/:c?/(^:a+|^:c/:f|:b{1,1}){2,2}/(^:a+|^:c/:f|:b{1,1})*",ok,
+291,7,"^:d{1,1}","(:f+|:c{2,4}|:a+)/(:f{1,2}|^:f/^:c/:e)","^:d{1,1}/(:f+|:c{2,4}|:a+)/(:f{1,2}|^:f/^:c/:e)",ok,
+292,7,:f|:a|:e|:f,^:b,(:f|:a|:e|:f)/^:b,ok,
+293,7,^:f,"(:d/:a){2,2}","^:f/(:d/:a){2,2}",ok,
+294,7,^:f/:e,:e,^:f/:e/:e,ok,
+295,7,:f|:a,":b/:d{0,2}/:a","(:f|:a)/:b/:d{0,2}/:a",ok,
+296,7,:a,:c,:a/:c,ok,
+297,7,:f+,^:d/:d/:f/(:e|^:e),:f+/^:d/:d/:f/(:e|^:e),ok,
+298,7,"^:c{1,1}",:b,"^:c{1,1}/:b",ok,
+299,7,:f,(:d|:c|:b|:b)+,:f/(:d|:c|:b|:b)+,ok,
+300,7,(:b/:c/:a)+,:e,(:b/:c/:a)+/:e,ok,
+301,7,"((:e|:c){1,1}/(:e|:c)*)?",:f+,"((:e|:c){1,1}/(:e|:c)*)?/:f+",incomplete_split,"split missing 1 pairs that combined/reference have, e.g. [('N0', 'N9')]"
+302,7,:e,:d|^:c|:b,:e/(:d|^:c|:b),ok,
+303,7,:e+,"(:c|:d|:d)/:c{0,2}/^:c+",":e+/(:c|:d|:d)/:c{0,2}/^:c+",ok,
+304,7,(:e|:c*|:b|:f)/(:d|:f)*,:e,(:e|:c*|:b|:f)/(:d|:f)*/:e,ok,
+305,7,(:c+/(:a|:b))?,:e,(:c+/(:a|:b))?/:e,oracle_mismatch,"split-vs-combined(⊆): sizes got=17 expected=17; only-in-got(1)=[('N5', 'N4')]; missing(1)=[('N1', 'N4')]"
+306,7,"^:e/:d/:c/(:d|:d)/:f/^:a{2,2}/(:f|:f|:c|:d|^:f)",":e{1,1}","^:e/:d/:c/(:d|:d)/:f/^:a{2,2}/(:f|:f|:c|:d|^:f)/:e{1,1}",ok,
+307,7,:d|^:b|:d,:e,(:d|^:b|:d)/:e,ok,
+308,7,":b*|:a|:d|:f{1,1}",:b|:c,"(:b*|:a|:d|:f{1,1})/(:b|:c)",incomplete_split,"split missing 3 pairs that combined/reference have, e.g. [('N2', 'N0'), ('N2', 'N4'), ('N2', 'N9')]"
+309,7,:a,^:b,:a/^:b,ok,
+310,7,^:c/^:f/:c*,:c,^:c/^:f/:c*/:c,ok,
+311,7,:f/^:c,(:e|:d|:a)/:b+,:f/^:c/(:e|:d|:a)/:b+,ok,
+312,7,(:d/:e/:b|:a?)/:f/^:c?,:c|:a,(:d/:e/:b|:a?)/:f/^:c?/(:c|:a),ok,
+313,7,(:b|:d|:d)/:c/:d,:a,(:b|:d|:d)/:c/:d/:a,ok,
+314,7,:c+,":f{1,2}",":c+/:f{1,2}",ok,
+315,7,"^:b?/^:f{0,1}/(:e/:c)?",(^:b+/^:f/:c/:b)+,"^:b?/^:f{0,1}/(:e/:c)?/(^:b+/^:f/:c/:b)+",incomplete_split,"split missing 1 pairs that combined/reference have, e.g. [('N5', 'N1')]"
+316,7,:b*,:e/:c,:b*/:e/:c,incomplete_split,"split missing 6 pairs that combined/reference have, e.g. [('N1', 'N3'), ('N1', 'N4'), ('N2', 'N3'), ('N2', 'N7'), ('N5', 'N2'), ('N5', 'N7')]"
+317,7,^:d|:d|:d,":e{2,2}","(^:d|:d|:d)/:e{2,2}",ok,
+318,7,"((:e{1,1})?)*",:d|^:d,"((:e{1,1})?)*/(:d|^:d)",incomplete_split,"split missing 9 pairs that combined/reference have, e.g. [('N0', 'N1'), ('N3', 'N1'), ('N7', 'N1'), ('N7', 'N2'), ('N7', 'N9'), ('N8', 'N1')]"
+319,7,((:b|:f|:f)*)*,^:e,((:b|:f|:f)*)*/^:e,ok,
+320,7,:e/:c,^:d,:e/:c/^:d,ok,
+321,8,:f?,":b/^:a/:f/^:d+|(:c{1,3}){2,3}|:a+/:e/:c/^:e/^:f?",":f?/(:b/^:a/:f/^:d+|(:c{1,3}){2,3}|:a+/:e/:c/^:e/^:f?)",incomplete_split,"split missing 9 pairs that combined/reference have, e.g. [('N0', 'N2'), ('N0', 'N5'), ('N1', 'N0'), ('N1', 'N2'), ('N1', 'N5'), ('N2', 'N2')]"
+322,8,:a/:d,:c+,:a/:d/:c+,ok,
+323,8,:a,:e,:a/:e,ok,
+324,8,:f,^:a|:a|:b,:f/(^:a|:a|:b),ok,
+325,8,":b{2,2}/:a?/:d/:e",:c+|:a|:c|^:b,":b{2,2}/:a?/:d/:e/(:c+|:a|:c|^:b)",ok,
+326,8,^:b,:d/:c/(^:b|:a)/:f,^:b/:d/:c/(^:b|:a)/:f,ok,
+327,8,^:e/(:b+)+,":c{1,3}","^:e/(:b+)+/:c{1,3}",ok,
+328,8,":f+/:f{0,1}/(^:a|:f|^:b)|(^:a*)*|(:d/:e/:f)+",":b/:e|:f|:f|(^:e+){1,1}|(:e|:d|:c)/:d/:a/^:c","(:f+/:f{0,1}/(^:a|:f|^:b)|(^:a*)*|(:d/:e/:f)+)/(:b/:e|:f|:f|(^:e+){1,1}|(:e|:d|:c)/:d/:a/^:c)",incomplete_split,"split missing 4 pairs that combined/reference have, e.g. [('N4', 'N0'), ('N4', 'N3'), ('N5', 'N0'), ('N5', 'N2')]"
+329,8,"(:a{0,1}){2,3}","(:f+){2,2}","(:a{0,1}){2,3}/(:f+){2,2}",ok,
+330,8,((:f?)+)*,":f{2,2}","((:f?)+)*/:f{2,2}",server_crash,"q_combined crashed MillenniumDB server
+query: MATCH (?a)=[((:f?)+)*/:f{2,2}]=>(?c) RETURN DISTINCT ?a,?c
+error: HTTP error: Remote end closed connection without response ; q_split crashed MillenniumDB server
+query: MATCH (?a)=[((:f?)+)*]=>(?b), (?b)=[:f{2,2}]=>(?c) RETURN DISTINCT ?a,?c
+error: HTTP error: Remote end closed connection without response"
+331,8,^:b|^:d|:b,:d+,(^:b|^:d|:b)/:d+,ok,
+332,8,"(^:a{0,1}|:f)/(^:a*){2,2}/(:c/:f){2,2}/(:c/:f)*",^:a|:f|:d,"(^:a{0,1}|:f)/(^:a*){2,2}/(:c/:f){2,2}/(:c/:f)*/(^:a|:f|:d)",ok,
+333,8,":f{1,1}",:b|:a,":f{1,1}/(:b|:a)",ok,
+334,8,:c|:c/^:f,:d,(:c|:c/^:f)/:d,ok,
+335,8,(:d/:f)+,:b/:d/:f,(:d/:f)+/:b/:d/:f,ok,
+336,8,:e/^:c/:f/^:f/:a/:a/:c+,:a/^:d/:b,:e/^:c/:f/^:f/:a/:a/:c+/:a/^:d/:b,ok,
+337,8,^:c,":a{1,2}/:e+","^:c/:a{1,2}/:e+",ok,
+338,8,":c{1,3}/^:c/^:d",:c,":c{1,3}/^:c/^:d/:c",ok,
+339,8,":b/:d/:c|:f{1,3}|:f|:a|^:e",^:e,"(:b/:d/:c|:f{1,3}|:f|:a|^:e)/^:e",ok,
+340,8,:e/:c/:e,"(:b/:e){2,2}|^:b",":e/:c/:e/((:b/:e){2,2}|^:b)",ok,
+341,8,:a,:a,:a/:a,ok,
+342,8,^:c/:c/:c/:a/:c/:f|:c|:d/:f/^:e+,:d,(^:c/:c/:c/:a/:c/:f|:c|:d/:f/^:e+)/:d,ok,
+343,8,(:a+)*,"(:a|:f|:d)/:a{1,3}/(^:f|:a|:a)","(:a+)*/(:a|:f|:d)/:a{1,3}/(^:f|:a|:a)",server_crash,"q_combined crashed MillenniumDB server
+query: MATCH (?a)=[(:a+)*/(:a|:f|:d)/:a{1,3}/(^:f|:a|:a)]=>(?c) RETURN DISTINCT ?a,?c
+error: HTTP error: Remote end closed connection without response ; q_split crashed MillenniumDB server
+query: MATCH (?a)=[(:a+)*]=>(?b), (?b)=[(:a|:f|:d)/:a{1,3}/(^:f|:a|:a)]=>(?c) RETURN DISTINCT ?a,?c
+error: HTTP error: Remote end closed connection without response"
+344,8,:e?,^:a,:e?/^:a,incomplete_split,"split missing 1 pairs that combined/reference have, e.g. [('N3', 'N3')]"
+345,8,((:a|:f|:a)/^:e+)+,"(:f/:a/:a/(:d|:c|:f)){2,3}","((:a|:f|:a)/^:e+)+/(:f/:a/:a/(:d|:c|:f)){2,3}",ok,
+346,8,:b,:a|:d,:b/(:a|:d),ok,
+347,8,"(:c*){2,3}",:a,"(:c*){2,3}/:a",ok,
+348,8,:e/:e/:e,^:a|^:a|:b,:e/:e/:e/(^:a|^:a|:b),ok,
+349,8,^:d?/:c/:a,:f/:a,^:d?/:c/:a/:f/:a,ok,
+350,8,(:a?)+,:d,(:a?)+/:d,incomplete_split,"split missing 3 pairs that combined/reference have, e.g. [('N1', 'N4'), ('N4', 'N4'), ('N5', 'N0')]"
+351,8,:c,":e{2,2}/:e*",":c/:e{2,2}/:e*",ok,
+352,8,:a|:f,"(:e/:d/^:b/^:b{0,2})+","(:a|:f)/(:e/:d/^:b/^:b{0,2})+",ok,
+353,8,:d/:b/:c/^:a/:b+,:f,:d/:b/:c/^:a/:b+/:f,ok,
+354,8,:c*,:a+/(^:c/^:d/:a|:c*|:b/:d/:f)/:f/^:e/:d,:c*/:a+/(^:c/^:d/:a|:c*|:b/:d/:f)/:f/^:e/:d,ok,
+355,8,"^:d/:c/:a+/:c/:f{1,1}","(^:e+){2,4}/:e?/(:d|:a)+","^:d/:c/:a+/:c/:f{1,1}/(^:e+){2,4}/:e?/(:d|:a)+",ok,
+356,8,(:d*)*,"^:f{2,2}|:b/:f|^:a/^:e/:b","(:d*)*/(^:f{2,2}|:b/:f|^:a/^:e/:b)",ok,
+357,8,":b/^:e{1,1}/:c",^:f,":b/^:e{1,1}/:c/^:f",ok,
+358,8,:b,":b/(:e|:b|:c){1,2}/^:c",":b/:b/(:e|:b|:c){1,2}/^:c",ok,
+359,8,^:d*|:b*,:c,(^:d*|:b*)/:c,incomplete_split,"split missing 5 pairs that combined/reference have, e.g. [('N1', 'N3'), ('N2', 'N2'), ('N2', 'N5'), ('N3', 'N0'), ('N5', 'N5')]"
+360,8,(:a*)*,:b,(:a*)*/:b,ok,
+361,9,^:b,:d|^:a,^:b/(:d|^:a),ok,
+362,9,":f|:f|^:d{1,2}","^:e{1,3}","(:f|:f|^:d{1,2})/^:e{1,3}",ok,
+363,9,:a|:f,^:e,(:a|:f)/^:e,ok,
+364,9,"(:c/^:f)?|(:a{0,1}){0,1}",^:a,"((:c/^:f)?|(:a{0,1}){0,1})/^:a",incomplete_split,"split missing 13 pairs that combined/reference have, e.g. [('N3', 'N3'), ('N3', 'N4'), ('N3', 'N6'), ('N4', 'N3'), ('N4', 'N4'), ('N4', 'N5')]"
+365,9,^:b|^:f,:c|:d|^:e,(^:b|^:f)/(:c|:d|^:e),ok,
+366,9,"^:b*/:b{1,1}",":b{1,3}","^:b*/:b{1,1}/:b{1,3}",ok,
+367,9,:a,":d{1,2}",":a/:d{1,2}",ok,
+368,9,:b*,^:c,:b*/^:c,incomplete_split,"split missing 2 pairs that combined/reference have, e.g. [('N2', 'N1'), ('N3', 'N4')]"
+369,9,(:e|:c|:b)/:c*/:d?,:e|:c|:a,(:e|:c|:b)/:c*/:d?/(:e|:c|:a),ok,
+370,9,(:b|^:e|:c)?,:d|^:a,(:b|^:e|:c)?/(:d|^:a),incomplete_split,"split missing 2 pairs that combined/reference have, e.g. [('N7', 'N0'), ('N7', 'N5')]"
+371,9,:b,":d{2,3}|:d|:c+",":b/(:d{2,3}|:d|:c+)",ok,
+372,9,:f*,:e|:e,:f*/(:e|:e),incomplete_split,"split missing 2 pairs that combined/reference have, e.g. [('N3', 'N3'), ('N6', 'N1')]"
+373,9,":f{1,1}/:f*|(^:e|:d|:a)/:e?",(:b|:e)/(:a|:f|^:c),"(:f{1,1}/:f*|(^:e|:d|:a)/:e?)/(:b|:e)/(:a|:f|^:c)",ok,
+374,9,:d*,"(^:d+)+/(^:d/:c/^:f|:e|^:e/:a/^:a)/(^:e{2,3})?",":d*/(^:d+)+/(^:d/:c/^:f|:e|^:e/:a/^:a)/(^:e{2,3})?",incomplete_split,"split missing 6 pairs that combined/reference have, e.g. [('N0', 'N1'), ('N2', 'N3'), ('N2', 'N4'), ('N2', 'N6'), ('N4', 'N3'), ('N4', 'N6')]"
+375,9,^:f/:f,:e/:e/:c/:b/(:e|:c|:d)/(^:a|:e|:b|^:f|:f|:c),^:f/:f/:e/:e/:c/:b/(:e|:c|:d)/(^:a|:e|:b|^:f|:f|:c),ok,
+376,9,"(:d+/:c/:d){2,3}",":d/:c{0,1}/:b","(:d+/:c/:d){2,3}/:d/:c{0,1}/:b",ok,
+377,9,^:d|^:c*,:f,(^:d|^:c*)/:f,ok,
+378,9,":d{1,3}",:b/:f/:a,":d{1,3}/:b/:f/:a",ok,
+379,9,:d,:f/:c/:a,:d/:f/:c/:a,ok,
+380,9,:b*,:f,:b*/:f,incomplete_split,"split missing 1 pairs that combined/reference have, e.g. [('N2', 'N2')]"
+381,9,"(:b{2,2}/:d/:d/:c/:d{1,3})*",:b|:e|:c|:e|:b,"(:b{2,2}/:d/:d/:c/:d{1,3})*/(:b|:e|:c|:e|:b)",incomplete_split,"split missing 2 pairs that combined/reference have, e.g. [('N2', 'N8'), ('N3', 'N3')]"
+382,9,"((^:e/:f)*){2,2}/((^:e/:f)*)*",:b,"((^:e/:f)*){2,2}/((^:e/:f)*)*/:b",incomplete_split,"split missing 6 pairs that combined/reference have, e.g. [('N0', 'N3'), ('N1', 'N8'), ('N4', 'N4'), ('N5', 'N6'), ('N6', 'N4'), ('N8', 'N7')]"
+383,9,"(:a+){1,3}",:e|^:c|^:c/^:b|:a|:b,"(:a+){1,3}/(:e|^:c|^:c/^:b|:a|:b)",ok,
+384,9,"(:a+)*|(:f{0,2})+|(:e{2,2})*",:a,"((:a+)*|(:f{0,2})+|(:e{2,2})*)/:a",server_crash,"q_combined crashed MillenniumDB server
+query: MATCH (?a)=[((:a+)*|(:f{0,2})+|(:e{2,2})*)/:a]=>(?c) RETURN DISTINCT ?a,?c
+error: HTTP error: Remote end closed connection without response ; q_split crashed MillenniumDB server
+query: MATCH (?a)=[(:a+)*|(:f{0,2})+|(:e{2,2})*]=>(?b), (?b)=[:a]=>(?c) RETURN DISTINCT ?a,?c
+error: HTTP error: Remote end closed connection without response"
+385,9,^:e/:c/:b,:f|:e|:a|^:b|:b|^:a,^:e/:c/:b/(:f|:e|:a|^:b|:b|^:a),ok,
+386,9,:b|:c|:f|:d,^:f,(:b|:c|:f|:d)/^:f,ok,
+387,9,":f{2,2}",:e,":f{2,2}/:e",ok,
+388,9,^:f,"(:f/:e/^:f){2,3}","^:f/(:f/:e/^:f){2,3}",ok,
+389,9,(:f/^:b|:e?)+,:f+/(^:d|:b),(:f/^:b|:e?)+/:f+/(^:d|:b),ok,
+390,9,:e/:d/:c,"((:f/:d/:e){2,4})+",":e/:d/:c/((:f/:d/:e){2,4})+",ok,
+391,9,:e,:c,:e/:c,ok,
+392,9,(:e|^:b|:e)+,":d{1,1}","(:e|^:b|:e)+/:d{1,1}",ok,
+393,9,(:b/:e/^:d)+,":c{2,3}","(:b/:e/^:d)+/:c{2,3}",ok,
+394,9,"(:e{1,2}){1,1}/(:e{1,2})*",:c+,"(:e{1,2}){1,1}/(:e{1,2})*/:c+",ok,
+395,9,(:d/^:f|:e/:c)*,:b,(:d/^:f|:e/:c)*/:b,incomplete_split,"split missing 6 pairs that combined/reference have, e.g. [('N0', 'N3'), ('N1', 'N8'), ('N4', 'N4'), ('N5', 'N6'), ('N6', 'N4'), ('N8', 'N7')]"
+396,9,:d?,:e|^:c,:d?/(:e|^:c),incomplete_split,"split missing 1 pairs that combined/reference have, e.g. [('N2', 'N1')]"
+397,9,:f,^:a,:f/^:a,ok,
+398,9,:c?,":a{1,3}",":c?/:a{1,3}",incomplete_split,"split missing 7 pairs that combined/reference have, e.g. [('N3', 'N6'), ('N3', 'N8'), ('N5', 'N4'), ('N5', 'N6'), ('N5', 'N7'), ('N5', 'N8')]"
+399,9,:c*,:a/^:d/:f,:c*/:a/^:d/:f,ok,
+400,9,:c|:a|:b|:a|:f|:f|:b|^:a|^:a|:c|:b|:c+,:f/^:e|^:a/:c/:d,(:c|:a|:b|:a|:f|:f|:b|^:a|^:a|:c|:b|:c+)/(:f/^:e|^:a/:c/:d),ok,

@@ -1,1 +1,126 @@
 # RegularPathTest
+
+Find **logic bugs in graph database path-query engines** via *equivalent-input*
+testing (concatenation-oracle), following the idea of
+*"Finding Logic Bugs in Spatial Database Engines via Affine Equivalent Inputs"*.
+
+## The concat oracle
+
+If a node `v1` reaches `v2` through a path whose label word is in language `L`,
+and `L = L1 · L2` (concatenation), then there must exist an intermediate node
+`v` such that `v1 --L1--> v --L2--> v2`.
+
+For a regular path language `L = L1 / L2` (with both `L1`, `L2` non-empty and
+leading with concrete edge labels), the following two MillenniumDB MQL queries
+**must return the same set of endpoint pairs** under ANY-WALKS semantics:
+
+```mql
+-- combined: L1/L2 evaluated as one automaton
+MATCH (?a)=[<L1>/<L2>]=>(?c) RETURN DISTINCT ?a,?c
+
+-- split: two sequential path patterns joined on the intermediate node ?b
+MATCH (?a)=[<L1>]=>(?b), (?b)=[<L2>]=>(?c) RETURN DISTINCT ?a,?c
+```
+
+Any difference (or a server crash on one of them) is a **candidate bug**.
+
+A second, independent oracle compares the engine answers against an **exact
+reference** ANY-WALKS reachability computed with our own Thompson-NFA evaluator
+(`rpathtest/ref.py`). Both oracles together detect:
+* composition bugs (combined vs. split disagree), and
+* any reachability bug in a single query (engine vs. reference disagree).
+
+## Repository layout
+
+```
+rpathtest/
+  rpe.py        RPE AST, random generator, MQL lowering
+  graph.py      random directed edge-labeled graph generator + QM writer
+  ref.py        reference Thompson-NFA ANY-WALKS reachability oracle
+  cases.py      oracle test-case construction + JSONL output
+  gen.py        CLI: generate test-case corpora (diversity report)
+  mdb.py        MillenniumDB process wrapper (import / server / queries)
+  run.py        CLI: run a corpus against MillenniumDB, report mismatches
+  verify_crashes.py  re-verify crash-flagged cases on fresh servers
+  bug_regression.py  assert the harness detects the recorded bugs (crash +
+                     epsilon incompleteness, over-approximation) + clean control
+  verify_ground_truth.py  independent ground truth (NFA + python-re brute +
+                     live engine) for suspicious cases
+  neo4j_tester.py   Neo4j var-length adaptation (no alternation; `[:T*0..]`
+                     bounds; same-type interval concat oracle)
+  neo4j_qpp.py      Neo4j QPP + multi-type chains; cross-feature checks
+  rel_tester.py     RelationalAI (Rel) readiness check + campaign skeleton
+                     (cloud auth required — run `rai connect` yourself)
+  sparql_tester.py  GraphDB SPARQL 1.1 property-path campaign (full RPQ)
+data/
+  cases*.jsonl      generated corpora (graph + MQL queries + reference sets)
+  results*.csv      per-corpus engine results
+  graphdb_s*.csv    per-seed GraphDB results
+  mismatches*/      per-case reports for discrepancies
+  FINDINGS.md       master bug-record document (MillenniumDB, Neo4j, GraphDB)
+```
+
+## How to use
+
+Prerequisites: a MillenniumDB `mdb` binary (test target — never modified).
+
+```bash
+# 1. generate a corpus (12 graphs x 30 cases) with a diversity report
+python -m rpathtest.gen --seed 42 --graphs 12 --per-graph 30
+
+# 2. offline sanity check of the generator (concat oracle must hold exactly)
+python -m rpathtest.gen --selftest-only --seed 1 --graphs 8 --per-graph 60
+
+# 3. run the corpus against MillenniumDB
+python -m rpathtest.run --mdb /path/to/mdb --cases data/cases.jsonl \
+    --out data/results.csv --mismatch-dir data/mismatches
+```
+
+Statuses in `results*.csv`:
+* `ok` — engine combined == engine split == reference
+* `server_crash` — the query killed the server process (bug: crash)
+* `oracle_mismatch` — combined != split (bug: logic)
+* `ref_mismatch` — engine result != exact reference (bug: logic)
+* `query_error` — HTTP-level failure, server stayed up
+
+## Generation strategy ("random enough")
+
+* random directed edge-labelled graphs, varied size (4–12 nodes) and density
+* RPE grammar: `r := r/r | r* | r+ | r{n} | r{n,m} | r{n,} | r{,m} | r? | r|r | (r) | a`
+  (unbounded counts lowered to MQL-supported forms: `r{n,} -> r{n,n}/r*`, etc.)
+* nested operators up to a bounded depth, plus inverse atoms `^:a`
+* both halves of every split are *clean*: `min_len >= 1` and leading concrete
+  labels (keeps MillenniumDB's start-node enumeration well-defined, so both
+  oracles are exact)
+* every generated case is self-checked offline:
+  `R(L1) ∘ R(L2) == R(L1/L2)` (reference oracle, 0 violations on 2500+ cases)
+
+## Findings
+
+See [`data/FINDINGS.md`](data/FINDINGS.md) for the bug records found so far
+(MillenniumDB, commit `aaf65c0`, v1.0.0, dev branch):
+
+* **Bug 1 — crash:** `(X+)*` (star over plus) segfaults MillenniumDB
+  (`PathDenull` infinite recursion); 184 verified crash records.
+* **Bug 2 — incomplete:** free-start path patterns with ε-leading languages
+  drop valid ε-prefix matches (start-node seeding); 1,205 records.
+* **Bug 3 — over-approximation:** nullable `*`/`?` prefixes (esp. over
+  sequences starting with `+`) make the engine return spurious endpoint pairs;
+  23 verified records + minimal reproducer `(:f+/:g)*`.
+* **Neo4j campaign:** 4,800 same-type interval-concat cases, all consistent;
+  the two formulations coincide under Neo4j's global relationship uniqueness.
+  QPP/multi-type campaign: 2,897 more cases (QPP == var-length, no false
+  positives). Combined: **7,697 Neo4j cases, no engine bugs** in these shapes
+  (see FINDINGS.md for the methodological note).
+* **GraphDB campaign (SPARQL 1.1 property paths):** 4,000 cases (10 seeds),
+  13 mismatches — **all over-approximations**, no missing pairs.
+  **Bug G1:** a zero-or-one element `X?` is evaluated as zero-or-more `X*`
+  whenever the path prefix before it contains an alternation `(…|…)`
+  (minimal: `(:f|:g)/:f?` on a 3-edge `:f` chain == `(:f|:g)/:f*`).
+  Exposed as combined ⊋ split with split == reference (3 cases) and as
+  combined == split ⊋ reference (10 cases). Confirmed against the NFA
+  reference, an exact product-BFS witness search, and a second SPARQL
+  engine (RDFLib) on identical query text.
+* **Rel (RelationalAI):** adapter ready (`rpathtest/rel_tester.py`); engine is
+  cloud-only — authenticate yourself with `.venv/bin/rai connect`, then the
+  campaign can run.

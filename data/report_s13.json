@@ -1,0 +1,27 @@
+{
+  "n_cases": 320,
+  "n_graphs": 8,
+  "operator_occurrences": {
+    "atom": 1959,
+    "seq": 533,
+    "alt": 353,
+    "star": 58,
+    "plus": 225,
+    "opt": 60,
+    "rep": 272,
+    "inverse": 395
+  },
+  "avg_per_half": {
+    "atom": 3.06,
+    "seq": 0.83,
+    "alt": 0.55,
+    "star": 0.09,
+    "plus": 0.35,
+    "opt": 0.09,
+    "rep": 0.42,
+    "inverse": 0.62
+  },
+  "n_cases_with_results_r": 104,
+  "n_cases_with_results_split": 104,
+  "n_oracle_violations": 0
+}

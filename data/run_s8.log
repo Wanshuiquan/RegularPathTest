@@ -1,0 +1,28 @@
+  [15] server CRASHED on q_combined (restarted): HTTP error: Remote end closed connection without response
+  [15] server CRASHED on q_split (restarted): HTTP error: Remote end closed connection without response
+  [15] server_crash
+  [75] server CRASHED on q_combined (restarted): HTTP error: Remote end closed connection without response
+  [75] server CRASHED on q_split (restarted): HTTP error: Remote end closed connection without response
+  [75] server_crash
+  [150] server CRASHED on q_combined (restarted): HTTP error: Remote end closed connection without response
+  [150] server CRASHED on q_split (restarted): HTTP error: Remote end closed connection without response
+  [150] server_crash
+  [278] server CRASHED on q_combined (restarted): HTTP error: Remote end closed connection without response
+  [278] server CRASHED on q_split (restarted): HTTP error: Remote end closed connection without response
+  [278] server_crash
+  [280] server CRASHED on q_combined (restarted): HTTP error: Remote end closed connection without response
+  [280] server CRASHED on q_split (restarted): HTTP error: Remote end closed connection without response
+  [280] server_crash
+  [298] server CRASHED on q_combined (restarted): HTTP error: Remote end closed connection without response
+  [298] server CRASHED on q_split (restarted): HTTP error: Remote end closed connection without response
+  [298] server_crash
+  [302] server CRASHED on q_combined (restarted): HTTP error: Remote end closed connection without response
+  [302] server CRASHED on q_split (restarted): HTTP error: Remote end closed connection without response
+  [302] server_crash
+  [304] server CRASHED on q_combined (restarted): HTTP error: Remote end closed connection without response
+  [304] server CRASHED on q_split (restarted): HTTP error: Remote end closed connection without response
+  [304] server_crash
+
+ran 320 cases -> data/results_s8.csv
+status counts: {'ok': 312, 'server_crash': 8}
+elapsed: 23.1s
