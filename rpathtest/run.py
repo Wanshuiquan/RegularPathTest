@@ -228,10 +228,12 @@ def run_all(cases_path: Path, mdb_exe: str, out_csv: Path, out_dir: Path,
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--mdb", default=DEFAULT_MDB)
-    ap.add_argument("--cases", type=Path, default=REPO / "data" / "cases.jsonl")
-    ap.add_argument("--out", type=Path, default=REPO / "data" / "results.csv")
+    ap.add_argument("--cases", type=Path,
+                    default=REPO / "data" / "logs" / "mdb" / "cases.jsonl")
+    ap.add_argument("--out", type=Path,
+                    default=REPO / "data" / "logs" / "mdb" / "results.csv")
     ap.add_argument("--mismatch-dir", type=Path,
-                    default=REPO / "data" / "mismatches")
+                    default=REPO / "data" / "logs" / "mdb" / "mismatches")
     ap.add_argument("--work-dir", type=Path, default=Path("/tmp/rpathtest_mdb"))
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--graph", type=int, default=None,

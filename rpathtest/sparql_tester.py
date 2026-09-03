@@ -134,9 +134,9 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--max-depth", type=int, default=3)
     ap.add_argument("--out", type=Path,
-                    default=REPO / "data" / "graphdb_results.csv")
+                    default=REPO / "data" / "logs" / "graphdb" / "graphdb_results.csv")
     ap.add_argument("--mismatch-dir", type=Path,
-                    default=REPO / "data" / "graphdb_mismatches")
+                    default=REPO / "data" / "logs" / "graphdb" / "graphdb_mismatches")
     args = ap.parse_args()
 
     cases, graphs = gen_cases(args.graphs, args.per_graph, args.seed,

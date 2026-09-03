@@ -1,3 +1,6 @@
 .venv/
 __pycache__/
 *.pyc
+
+# raw experiment logs / corpora / per-case mismatch reports (regenerable)
+data/logs/

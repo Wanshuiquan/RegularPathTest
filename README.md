@@ -53,11 +53,15 @@ rpathtest/
                      (cloud auth required — run `rai connect` yourself)
   sparql_tester.py  GraphDB SPARQL 1.1 property-path campaign (full RPQ)
 data/
-  cases*.jsonl      generated corpora (graph + MQL queries + reference sets)
-  results*.csv      per-corpus engine results
-  graphdb_s*.csv    per-seed GraphDB results
-  mismatches*/      per-case reports for discrepancies
-  FINDINGS.md       master bug-record document (MillenniumDB, Neo4j, GraphDB)
+  FINDINGS.md            master bug-record document (MillenniumDB, Neo4j, GraphDB)
+  all_results_summary.csv       aggregate MillenniumDB results (ok/crash/bug counts)
+  graphdb_all_results_summary.csv  aggregate GraphDB results
+  logs/                  raw experiment logs (gitignored, regenerable)
+    mdb/                 corpora `cases*.jsonl`, `results*.csv`, `report_*.json`,
+                         `run_*.log`, `mismatches*/` per-case reports
+    neo4j/               `neo4j_results*.csv`, `neo4j_mismatches*/`
+    neo4j_qpp/           `neo4j_qpp_*.csv`, `neo4j_qpp_mismatches*/`
+    graphdb/             `graphdb_s*.csv`, `graphdb_mismatches*/`
 ```
 
 ## How to use
@@ -72,8 +76,9 @@ python -m rpathtest.gen --seed 42 --graphs 12 --per-graph 30
 python -m rpathtest.gen --selftest-only --seed 1 --graphs 8 --per-graph 60
 
 # 3. run the corpus against MillenniumDB
-python -m rpathtest.run --mdb /path/to/mdb --cases data/cases.jsonl \
-    --out data/results.csv --mismatch-dir data/mismatches
+python -m rpathtest.run --mdb /path/to/mdb \
+    --cases data/logs/mdb/cases.jsonl --out data/logs/mdb/results.csv \
+    --mismatch-dir data/logs/mdb/mismatches
 ```
 
 Statuses in `results*.csv`:

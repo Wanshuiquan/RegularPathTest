@@ -79,10 +79,11 @@ def run_one(query: str, qm: str, tag: str) -> str:
 
 def main() -> int:
     # map each results csv to the corpus that generated it
-    pairs = [("data/results.csv", "data/cases.jsonl")]
-    for res in sorted(glob.glob("data/results_s*.csv")):
+    base = "data/logs/mdb"
+    pairs = [(f"{base}/results.csv", f"{base}/cases.jsonl")]
+    for res in sorted(glob.glob(f"{base}/results_s*.csv")):
         seed = res.split("_s")[1].split(".csv")[0]
-        cases_file = f"data/cases_s{seed}.jsonl"
+        cases_file = f"{base}/cases_s{seed}.jsonl"
         pairs.append((res, cases_file))
 
     flagged = {}          # (res_file, case_id) -> query text of the crash

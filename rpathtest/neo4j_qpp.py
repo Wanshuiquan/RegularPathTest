@@ -141,9 +141,10 @@ def main(argv=None) -> int:
     ap.add_argument("--graphs", type=int, default=10)
     ap.add_argument("--per-graph", type=int, default=40)
     ap.add_argument("--seed", type=int, default=1)
-    ap.add_argument("--out", type=Path, default=REPO / "data" / "neo4j_qpp_results.csv")
+    ap.add_argument("--out", type=Path,
+                    default=REPO / "data" / "logs" / "neo4j_qpp" / "neo4j_qpp_results.csv")
     ap.add_argument("--mismatch-dir", type=Path,
-                    default=REPO / "data" / "neo4j_qpp_mismatches")
+                    default=REPO / "data" / "logs" / "neo4j_qpp" / "neo4j_qpp_mismatches")
     args = ap.parse_args()
 
     cases, graphs = gen_cases(args.graphs, args.per_graph, args.seed)

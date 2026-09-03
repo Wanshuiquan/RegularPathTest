@@ -33,9 +33,9 @@ def main(argv=None) -> int:
                     help="fraction of cases where L1 may be nullable as a "
                          "whole (free-start pattern; triggers Bug-2 class)")
     ap.add_argument("--out", type=Path,
-                    default=REPO / "data" / "cases.jsonl")
+                    default=REPO / "data" / "logs" / "mdb" / "cases.jsonl")
     ap.add_argument("--report", type=Path,
-                    default=REPO / "data" / "cases_report.json")
+                    default=REPO / "data" / "logs" / "mdb" / "cases_report.json")
     ap.add_argument("--selftest-only", action="store_true",
                     help="only validate the concat oracle on random cases")
     args = ap.parse_args(argv)

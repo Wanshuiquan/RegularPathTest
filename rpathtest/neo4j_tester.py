@@ -201,9 +201,10 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--no-zero", action="store_true")
     ap.add_argument("--no-unbounded", action="store_true")
-    ap.add_argument("--out", type=Path, default=REPO / "data" / "neo4j_results.csv")
+    ap.add_argument("--out", type=Path,
+                    default=REPO / "data" / "logs" / "neo4j" / "neo4j_results.csv")
     ap.add_argument("--mismatch-dir", type=Path,
-                    default=REPO / "data" / "neo4j_mismatches")
+                    default=REPO / "data" / "logs" / "neo4j" / "neo4j_mismatches")
     args = ap.parse_args()
 
     cases, graphs = gen_cases(args.graphs, args.per_graph, args.seed,
