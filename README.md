@@ -52,6 +52,7 @@ rpathtest/
   rel_tester.py     RelationalAI (Rel) readiness check + campaign skeleton
                      (cloud auth required — run `rai connect` yourself)
   sparql_tester.py  GraphDB SPARQL 1.1 property-path campaign (full RPQ)
+  kuzu_tester.py    Kùzu recursive-pattern (variable-length) campaign
 data/
   FINDINGS.md            master bug-record document (MillenniumDB, Neo4j, GraphDB)
   all_results_summary.csv       aggregate MillenniumDB results (ok/crash/bug counts)
@@ -62,6 +63,7 @@ data/
     neo4j/               `neo4j_results*.csv`, `neo4j_mismatches*/`
     neo4j_qpp/           `neo4j_qpp_*.csv`, `neo4j_qpp_mismatches*/`
     graphdb/             `graphdb_s*.csv`, `graphdb_mismatches*/`
+    kuzu/                `kuzu_s*.csv`, `kuzu_mismatches*/`
 ```
 
 ## How to use
@@ -129,3 +131,7 @@ See [`data/FINDINGS.md`](data/FINDINGS.md) for the bug records found so far
 * **Rel (RelationalAI):** adapter ready (`rpathtest/rel_tester.py`); engine is
   cloud-only — authenticate yourself with `.venv/bin/rai connect`, then the
   campaign can run.
+* **Kùzu campaign:** 4,800 recursive-pattern cases (10 seeds), all consistent
+  (combined == chain == singles == exact walk reference). Kùzu is **ANY-WALK**
+  (unlike Neo4j's trail), so the composition oracle is not redundant there;
+  no engine bugs found in this fragment (see FINDINGS.md).

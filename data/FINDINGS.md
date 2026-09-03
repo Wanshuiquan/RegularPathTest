@@ -389,3 +389,39 @@ Docker image) got low — even trivial paths like `:d/:d`. This is an
 environmental/robustness issue, not a logic bug. Resolved by running
 without `DISTINCT` (results are compared as sets) and `GDB_HEAP_SIZE=4g`;
 after that all 4,000 cases ran with **zero** query errors.
+
+---
+
+# Kùzu campaign (recursive / variable-length patterns) — 2026-09-03
+
+**Engine:** Kùzu 0.11.3 (embedded, python driver). **Harness:**
+`rpathtest/kuzu_tester.py` — concat-oracle over the recursive-pattern
+(variable-length relationship) fragment:
+
+```
+(x)-[:A|B|...*lo..hi]->(y)
+```
+
+**Kùzu semantics (verified empirically, differ from Neo4j):**
+* the label list before `*` is a **per-step alternation** (`[:f|a*2..2]`
+  matches mixed `f;a`, `f;f`, ...);
+* **ANY-WALK semantics** — repeated nodes *and* repeated relationships are
+  allowed (X→X reachable in 4 steps on a 2-node cycle), unlike Neo4j's trail;
+  bare `*` is 0-or-more incl. zero-length self-pairs;
+* recursion **upper bound capped at 30** (binder error above that);
+* recursive patterns chain in one `MATCH`, `<-` traverses backwards.
+
+**Oracle per case (two segments S1/I1, S2/I2):**
+* combined `(x)-[:S*(lo1+lo2)..(hi1+hi2)]->(y)` (only when both segments share
+  the label set S);
+* chain `(x)-[:S1*I1]->(m)-[:S2*I2]->(y)`;
+* singles `(x)-[:S1*I1]->(m)` and `(m)-[:S2*I2]->(y)`;
+compared pairwise and against an exact level-BFS ANY-WALK reference.
+
+**Result:** 10 seeds x 480 = **4,800 cases, all consistent (ok)** — combined ==
+chain == singles == reference; no Kùzu bugs found in this fragment. Because
+Kùzu is ANY-WALK (unlike Neo4j's trail), the oracle here is *not* redundant:
+composition of consecutive variable-length patterns is a real constraint the
+engine must satisfy. Negative result recorded; Kùzu does not expose the full
+RPQ grammar (no bounded per-label step alternation beyond one label list, no
+regex/automaton paths), so only this fragment is testable.
