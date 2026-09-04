@@ -147,7 +147,8 @@ See [`data/FINDINGS.md`](data/FINDINGS.md) for the bug records found so far
   `n0→n39` is missing. Explicit `*0..31` raises a binder error, but unbounded
   `*0..`/`*1..` silently drop everything beyond 30 hops. Found by using an
   exact closure reference on graphs with diameter > 30 (earlier ≤12-node
-  graphs never reached the cap).
+  graphs never reached the cap). Reproducible across lengths/labels/directions
+  via `python -m rpathtest.kuzu_k1_repro` (table in FINDINGS.md).
 * **Semantics-exact references for var-length-only engines:** Neo4j was tested
   against an exact TRAIL reference (edge-distinct walks) incl. self-loops /
   parallel edges / cycles, undirected patterns, and separate-MATCH trail

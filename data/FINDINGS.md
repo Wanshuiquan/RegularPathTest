@@ -586,6 +586,25 @@ So `*lo..` (unbounded) does not mean unbounded: it silently under-approximates
 (returns no result at distance > 30), while the engine itself rejects an
 explicit bound > 30. Same truncation observed for `f*1..` (1-or-more).
 
+## Systematic reproduction (`rpathtest/kuzu_k1_repro.py`)
+`python -m rpathtest.kuzu_k1_repro` reproduces the bug across configurations
+(chain graphs; exact ANY-WALK closure vs engine; CSV in
+`data/logs/kuzu/k1_repro.csv`):
+
+| config | n | pattern | engine | exact | cap-30 | K1 |
+|---|---|---|---|---|---|---|
+| unbounded 0+ | 35 | `f*0..` | 620 | 630 | 620 | YES |
+| unbounded 1+ | 35 | `f*1..` | 585 | 595 | 585 | YES |
+| unbounded 0+ | 45 | `f*0..` | 930 | 1035 | 930 | YES |
+| unbounded 0+ | 60 | `f*0..` | 1395 | 1830 | 1395 | YES |
+| unbounded 0+ (label g) | 45 | `g*0..` | 930 | 1035 | 930 | YES |
+| unbounded 0+ reversed | 45 | `f*0..` (rev) | 930 | 1035 | 930 | YES |
+| control explicit ≤30 | 45 | `f*0..30` | 930 | 930 | 930 | no (correct) |
+
+In every unbounded configuration the engine result equals the exact ≤30-hop
+closure and is strictly smaller than the declared ANY-WALK closure; the
+explicitly-bounded control is exact.
+
 ## Status
 Single confirmed logic bug (under-approximation / silent truncation). Not fixed
 in 0.11.3.
