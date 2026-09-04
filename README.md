@@ -116,6 +116,10 @@ See [`data/FINDINGS.md`](data/FINDINGS.md) for the bug records found so far
 * **Bug 3 — over-approximation:** nullable `*`/`?` prefixes (esp. over
   sequences starting with `+`) make the engine return spurious endpoint pairs;
   23 verified records + minimal reproducer `(:f+/:g)*`.
+* **Bug 4 — crash:** bounded repetition `{0,0}` (e.g. `:a{0,0}`, `^:a{0,0}`)
+  crashes the server (found by the general-regex sublanguage campaign, which
+  can generate `{0,0}` via range shrink; old corpora avoided it). Controls
+  `:a{0,1}`, `:a{1,1}` are fine.
 * **Neo4j campaign:** 4,800 same-type interval-concat cases, all consistent;
   the two formulations coincide under Neo4j's global relationship uniqueness.
   QPP/multi-type campaign: 2,897 more cases (QPP == var-length, no false
@@ -143,3 +147,8 @@ See [`data/FINDINGS.md`](data/FINDINGS.md) for the bug records found so far
   GraphDB: reproduces Bug G1 (44/900, all `?`-after-alternation R
   over-approximations); Neo4j & Kùzu: 993 cases each, all consistent
   (interval/label-subset inclusion is soundness-only for them).
+* **More-general regex campaign** (`--kinds gen`, full grammar incl. `{m,n}`,
+  sublanguages by arbitrary-depth restriction): found **MDB Bug 4** (crash on
+  `{0,0}`) and re-triggered MDB Bug 1 via `(X+)*`; extended **GraphDB G1** to a
+  second trigger — `X?` as a branch of an alternation reached after a prefix
+  (`:a/(:f?|:e)` == `:a/(:f*|:e)`, minimal reproducer confirmed vs RDFLib).

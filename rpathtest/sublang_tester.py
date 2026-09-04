@@ -68,9 +68,93 @@ def _two_labels(alpha, rng):
     return [alpha[0], alpha[0]]
 
 
+# ---------------------------------------------------------------------------
+# general structural restriction: sublanguages of arbitrary sub-expressions
+# ---------------------------------------------------------------------------
+
+def _paths(e: RPE, prefix=()):
+    """Yield (path, node) over the whole AST. path steps are (attr, index)."""
+    yield prefix, e
+    if isinstance(e, Seq) or isinstance(e, Alt):
+        for i, p in enumerate(e.parts):
+            yield from _paths(p, prefix + (("parts", i),))
+    elif isinstance(e, (Star, Plus, Opt, Repeat)):
+        yield from _paths(e.child, prefix + (("child", None),))
+
+
+def _get_at(root, path):
+    obj = root
+    for attr, idx in path:
+        obj = getattr(obj, attr)
+        if idx is not None:
+            obj = obj[idx]
+    return obj
+
+
+def _replace_at(root, path, new_node):
+    import copy
+    root = copy.deepcopy(root)
+    if not path:
+        return new_node
+    parent = _get_at(root, path[:-1])
+    attr, idx = path[-1]
+    if idx is None:
+        setattr(parent, attr, new_node)
+    else:
+        getattr(parent, attr)[idx] = new_node
+    return root
+
+
+def _strict_of(node: RPE, rng: random.Random):
+    """A random strict-sublanguage expression of ``node`` (or None)."""
+    if isinstance(node, Alt) and len(node.parts) >= 2:
+        texts = [to_mql(p) for p in node.parts]
+        idxs = list(range(len(node.parts)))
+        rng.shuffle(idxs)
+        keep_n = rng.randint(1, len(node.parts) - 1)
+        keep, drop = sorted(idxs[:keep_n]), idxs[keep_n:]
+        kept_texts = {texts[i] for i in keep}
+        if any(texts[i] not in kept_texts for i in drop):
+            parts = [node.parts[i] for i in keep]
+            return Alt(parts) if len(parts) > 1 else parts[0]
+        return None
+    if isinstance(node, Repeat) and node.hi is not None and node.hi > node.lo:
+        lo, hi = node.lo, node.hi
+        mode = rng.choice(["drop_hi", "drop_lo", "both"])
+        if mode == "drop_hi":
+            slo, shi = lo, hi - 1
+        elif mode == "drop_lo":
+            slo, shi = lo + 1, hi
+        else:
+            slo, shi = lo + 1, hi - 1
+        if shi < slo:            # keep it a valid, still-strict interval
+            slo, shi = lo, hi - 1
+        if (slo, shi) == (lo, hi):
+            return None
+        return Repeat(node.child, slo, shi)
+    if isinstance(node, Star):
+        return Opt(node.child) if rng.random() < 0.5 else Plus(node.child)
+    if isinstance(node, Plus):
+        return node.child
+    if isinstance(node, Opt):
+        return node.child
+    return None
+
+
+def general_restrict(R: RPE, rng: random.Random):
+    """S = R with one random sub-expression replaced by a strict sublanguage."""
+    nodes = list(_paths(R))
+    rng.shuffle(nodes)
+    for path, node in nodes:
+        s = _strict_of(node, rng)
+        if s is not None and to_mql(s) != to_mql(node):
+            return _replace_at(R, path, s)
+    return None
+
+
 def build_full_case(rng: random.Random, alpha: List[str], kind: str,
                     case_id: int, gid: int, present: Optional[List[str]] = None,
-                    nl_pair=None, bug3_pair=None) -> Optional[dict]:
+                    nl_pair=None, bug3_pair=None, allow_rep: bool = False) -> Optional[dict]:
     """Build one (S, R) case of the given kind. None if not applicable."""
     if kind in ("branch", "opt_tail", "g1"):
         def piece():
@@ -124,10 +208,27 @@ def build_full_case(rng: random.Random, alpha: List[str], kind: str,
         S = Atom(q)                 # {q} is a strict sublanguage of L(R)
         return {"case_id": case_id, "graph_id": gid, "kind": kind,
                 "S": S, "R": R, "ref_S": None, "ref_R": None}
+    if kind == "gen":             # general regex + general structural S ⊆ R
+        # R is drawn from the FULL grammar (with bounded repetition when
+        # allow_rep) but kept clean (min_len>=1, leading concrete) so single
+        # free-start patterns are exact on both MDB and GraphDB.
+        depth = rng.randint(2, 3)
+        for _ in range(80):
+            R = gen_clean_half(alpha, depth, rng, allow_inverse=True,
+                               allow_nullable_leading=False,
+                               allow_rep=allow_rep)
+            if to_mql(R).count("{") > 0 and not allow_rep:
+                continue            # {m,n} not expressible in SPARQL
+            S = general_restrict(R, rng)
+            if S is not None and to_mql(S) != to_mql(R):
+                return {"case_id": case_id, "graph_id": gid, "kind": kind,
+                        "S": S, "R": R, "ref_S": None, "ref_R": None}
+        return None
     raise ValueError(kind)
 
 
-def gen_full(n_graphs: int, per_graph: int, seed: int, kinds: List[str]):
+def gen_full(n_graphs: int, per_graph: int, seed: int, kinds: List[str],
+             allow_rep: bool = False):
     """Generate full-RPE (S, R) cases. Returns (cases, {gid: Graph})."""
     rng = random.Random(seed)
     cases: List[dict] = []
@@ -158,7 +259,8 @@ def gen_full(n_graphs: int, per_graph: int, seed: int, kinds: List[str]):
                 p, q = rng.sample(used, 2)
                 bug3_pair = (p, q)
             c = build_full_case(rng, alpha, kind, case_id, gid, present=used,
-                                nl_pair=nl_pair, bug3_pair=bug3_pair)
+                                nl_pair=nl_pair, bug3_pair=bug3_pair,
+                                allow_rep=allow_rep)
             if c is None:
                 case_id -= 1
                 continue
@@ -592,13 +694,15 @@ def main(argv=None) -> int:
     args.out.parent.mkdir(parents=True, exist_ok=True)
 
     if args.engine in ("mdb", "graphdb"):
+        allow_rep = args.engine == "mdb"     # {m,n} only expressible in MQL
         kinds = (args.kinds.split(",") if args.kinds else
-                 (["branch", "opt_tail", "g1", "bug3", "nl"]
+                 (["branch", "opt_tail", "g1", "bug3", "nl", "gen"]
                   if args.engine == "mdb"
-                  else ["branch", "opt_tail", "g1", "nl"]))
-        cases, graphs = gen_full(args.graphs, args.per_graph, args.seed, kinds)
+                  else ["branch", "opt_tail", "g1", "nl", "gen"]))
+        cases, graphs = gen_full(args.graphs, args.per_graph, args.seed, kinds,
+                                 allow_rep=allow_rep)
         print(f"generated {len(cases)} full-RPE cases "
-              f"(kinds={kinds}, {args.graphs} graphs)")
+              f"(kinds={kinds}, {args.graphs} graphs, allow_rep={allow_rep})")
         if args.engine == "mdb":
             run_mdb(cases, graphs, args.out, args.mismatch_dir, args.mdb,
                     args.work_dir, port=7881)
