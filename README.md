@@ -53,6 +53,8 @@ rpathtest/
                      (cloud auth required — run `rai connect` yourself)
   sparql_tester.py  GraphDB SPARQL 1.1 property-path campaign (full RPQ)
   kuzu_tester.py    Kùzu recursive-pattern (variable-length) campaign
+  sublang_tester.py generalized sublanguage-inclusion oracle (note.md
+                     "more general"): engine(S) ⊆ engine(R) for L(S) ⊊ L(R)
 data/
   FINDINGS.md            master bug-record document (MillenniumDB, Neo4j, GraphDB)
   all_results_summary.csv       aggregate MillenniumDB results (ok/crash/bug counts)
@@ -135,3 +137,9 @@ See [`data/FINDINGS.md`](data/FINDINGS.md) for the bug records found so far
   (combined == chain == singles == exact walk reference). Kùzu is **ANY-WALK**
   (unlike Neo4j's trail), so the composition oracle is not redundant there;
   no engine bugs found in this fragment (see FINDINGS.md).
+* **General sublanguage-inclusion oracle** (`rpathtest/sublang_tester.py`):
+  for L(S) ⊊ L(R) assert engine(S) ⊆ engine(R) + exact-reference equality.
+  MillenniumDB: reproduces Bugs 2 & 3 (126/320 cases, S exact, R wrong);
+  GraphDB: reproduces Bug G1 (44/900, all `?`-after-alternation R
+  over-approximations); Neo4j & Kùzu: 993 cases each, all consistent
+  (interval/label-subset inclusion is soundness-only for them).

@@ -463,3 +463,40 @@ d4 adds nesting but no new class). **No new GraphDB bug class found in 5h.**
 Corpus configs rotated (8×50, 10×40, 6×60). Result: **all 79,680 cases
 consistent (ok)** — no Kùzu bugs in the recursive-pattern fragment over the
 long run either.
+
+---
+
+# General sublanguage-inclusion oracle (note.md "more general") — 2026-09-04
+
+New harness `rpathtest/sublang_tester.py` implementing the generalized oracle
+from note.md §"more general": if L(S) ⊆ L(R) then R_G(S) ⊆ R_G(R) under
+ANY-WALKS. For a random expression R, generate a strict non-empty sublanguage
+S (branch-subset, optional-tail/prefix, plus engine-specific shapes), run both
+single-pattern queries, and check inclusion engine(S) ⊆ engine(R) plus exact
+reference equality for S and R.
+
+## MillenniumDB validation — 4 seeds / 320 cases (full RPE)
+kinds: branch · opt_tail · g1 · bug3 · nl. Result: 194 ok, **126 r_ref_mismatch
+(64× bug3, 62× nl)** — S always exact, R alone mismatches the reference.
+* bug3 (R = `(:p+/:q)*`, S = `:p+/:q`): R over-approximates (Bug 3) **and**
+  misses ε self-pairs at non-seeded nodes (Bug 2 seeding on whole-nullable R).
+* nl (R = `(:p?)/(:q?)` whole-nullable, S = `:q`): R under-approximates —
+  free-start seeds only p-outgoing nodes, so ε self-pairs and q-only matches at
+  other nodes are dropped (Bug 2).
+* branch / opt_tail / g1 clean → oracle sound on non-buggy shapes.
+=> the generalized oracle + reference reproduces and validates MDB Bugs 2 & 3.
+
+## GraphDB validation — 5 seeds / 900 cases (full RPE)
+kinds: branch · opt_tail · g1 · nl. Result: 856 ok, **44 r_ref_mismatch
+(29× g1, 15× opt_tail)** — all pure over-approximations of R where the path
+has an alternation before a trailing `?` (R = `(a|b)/M/x?`, S = `(a|b)/M`
+exact) ⇒ validates Bug G1; zero S/inclusion violations, branch & nl clean.
+
+## Neo4j — 6 seeds / 993 cases (restricted var-length: interval-subset +
+label-set-subset single patterns): **all consistent (ok)**.
+## Kùzu — 6 seeds / 993 cases (same restricted corpus): **all consistent (ok)**.
+
+Neo4j/Kùzu negative result is expected: for single recursive patterns the
+inclusion S ⊆ R (interval subset / per-step label-list subset) holds under any
+consistent path semantics (walk or trail), so it is a soundness check rather
+than a bug-finder there. Summary: `data/sublang_all_results_summary.csv`.

@@ -1,0 +1,631 @@
+"""Generalized *sublanguage-inclusion* oracle (see note.md, "more general").
+
+If L(S) ⊆ L(R) then every pattern-walk in S is also a pattern-walk in R, so
+for ANY-WALK semantics  R_G(S) ⊆ R_G(R).  We generate a random expression R
+and a strict, non-empty sublanguage S of L(R) ("enumerate sublanguages of R,
+not empty, not equal to L(R)"), run both single-pattern queries on the same
+graph, and check:
+
+  * inclusion:   engine(S) ⊆ engine(R)                 (the oracle)
+  * reference:   engine(S) == R_G(S) and engine(R) == R_G(R)
+                 (exact Thompson-NFA reference; catches whole-language
+                  over-approximations such as GraphDB G1 / MDB Bug 3, and
+                  under-approximations such as MDB Bug 2)
+
+Sublanguage constructions (guaranteed strict by construction, S non-empty):
+  branch      R = B1|...|Bk,   S = proper non-empty subset of {B1..Bk}
+  opt_tail    R = P/(T)?,      S = P              (P, T clean, non-nullable)
+  g1          R = (a|b)/M/(x)? , S = (a|b)/M      (alternation then `?` tail)
+  bug3        R = (:p+/:q)*,   S = :p+/:q          (MDB Bug-3 shape)
+  nl          R = (:p)?/:q,    S = :q              (ε-leading; MDB Bug-2 shape)
+
+For the var-length-only engines (Neo4j, Kùzu) the expressible sublanguages
+are single recursive patterns:
+  interval    R = T^[lo..hi],  S = T^[lo..hi-1]    (shrink upper bound)
+  labelsub    R = (L1|..|Lk)^[lo..hi], S = (subset)^[lo..hi]
+
+Engine adapters: mdb (full RPE, MQL), graphdb (full RPE, SPARQL 1.1),
+neo4j / kuzu (restricted var-length, Cypher).
+
+Usage:
+    python -m rpathtest.sublang_tester --engine graphdb --graphs 6 \
+        --per-graph 30 --seed 1 --out OUT.csv --mismatch-dir OUT/
+    python -m rpathtest.sublang_tester --engine mdb --mdb /tmp/mdb/build/bin/mdb ...
+    python -m rpathtest.sublang_tester --engine neo4j ...
+    python -m rpathtest.sublang_tester --engine kuzu ...
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import random
+import tempfile
+from collections import Counter
+from pathlib import Path
+from typing import Dict, List, Optional, Set, Tuple
+
+from .graph import Graph, gen_graph_varied
+from .ref import reachability_pairs
+from .rpe import (Alt, Atom, Opt, Plus, RPE, Repeat, Seq, Star,
+                  gen_clean_half, to_mql)
+
+REPO = Path(__file__).resolve().parent.parent
+ALPHABET = ["a", "b", "c", "d", "e", "f"]
+
+# ---------------------------------------------------------------------------
+# full-RPE sublanguage case generation (MillenniumDB / GraphDB)
+# ---------------------------------------------------------------------------
+
+def _clean_piece(alpha, rng, depth=1) -> RPE:
+    return gen_clean_half(alpha, depth, rng, allow_inverse=True,
+                          allow_rep=False)
+
+
+def _two_labels(alpha, rng):
+    if len(alpha) >= 2:
+        return rng.sample(alpha, 2)
+    return [alpha[0], alpha[0]]
+
+
+def build_full_case(rng: random.Random, alpha: List[str], kind: str,
+                    case_id: int, gid: int, present: Optional[List[str]] = None,
+                    nl_pair=None, bug3_pair=None) -> Optional[dict]:
+    """Build one (S, R) case of the given kind. None if not applicable."""
+    if kind in ("branch", "opt_tail", "g1"):
+        def piece():
+            return _clean_piece(alpha, rng)
+        if kind == "branch":
+            k = rng.randint(2, 3)
+            branches = [piece() for _ in range(k)]
+            # ensure at least two textually distinct branches
+            seen = {to_mql(b) for b in branches}
+            while len(seen) < 2 and len(branches) < 5:
+                branches.append(piece())
+                seen.add(to_mql(branches[-1]))
+            if len(seen) < 2:
+                return None
+            R = Alt(branches)
+            m = rng.randint(1, len(branches) - 1)
+            chosen = rng.sample(branches, m)
+            S = Alt(chosen) if len(chosen) > 1 else chosen[0]
+        elif kind == "opt_tail":
+            P = piece()
+            T = piece()
+            R = Seq([P, Opt(T)])
+            S = P
+        else:  # g1
+            a, b = _two_labels(alpha, rng)
+            mid = piece()
+            x = rng.choice(alpha)
+            R = Seq([Alt([Atom(a), Atom(b)]), mid, Opt(Atom(x))])
+            S = Seq([Alt([Atom(a), Atom(b)]), mid])
+        return {"case_id": case_id, "graph_id": gid, "kind": kind,
+                "S": S, "R": R, "ref_S": None, "ref_R": None}
+    if kind == "bug3":            # MDB Bug-3 shape: nullable star prefix
+        if bug3_pair:
+            p, q = bug3_pair
+        else:
+            p, q = _two_labels(alpha, rng)
+        body = Seq([Plus(Atom(p)), Atom(q)])
+        R = Star(body)
+        S = body
+        return {"case_id": case_id, "graph_id": gid, "kind": kind,
+                "S": S, "R": R, "ref_S": None, "ref_R": None}
+    if kind == "nl":              # MDB Bug-2 shape: WHOLE-nullable free start
+        if nl_pair:
+            p, q = nl_pair
+        else:
+            pool = present or alpha
+            p, q = rng.sample(pool, 2) if len(pool) >= 2 else (pool[0], pool[0])
+        # R = (p?)/(q?) is whole-nullable: free-start seeding (first atom p)
+        # drops ε self-pairs and q-only matches at nodes without a p-out edge.
+        R = Seq([Opt(Atom(p)), Opt(Atom(q))])
+        S = Atom(q)                 # {q} is a strict sublanguage of L(R)
+        return {"case_id": case_id, "graph_id": gid, "kind": kind,
+                "S": S, "R": R, "ref_S": None, "ref_R": None}
+    raise ValueError(kind)
+
+
+def gen_full(n_graphs: int, per_graph: int, seed: int, kinds: List[str]):
+    """Generate full-RPE (S, R) cases. Returns (cases, {gid: Graph})."""
+    rng = random.Random(seed)
+    cases: List[dict] = []
+    graphs: Dict[int, Graph] = {}
+    case_id = 0
+    for gid in range(n_graphs):
+        g = gen_graph_varied(rng, ALPHABET)
+        graphs[gid] = g
+        if not g.edge_types:
+            continue
+        used = sorted(g.edge_types)
+        alpha = used + [x for x in ALPHABET if x not in used][:1]
+        # per-label edge counts (for Bug-2 "rare prefix label" biasing)
+        counts: Dict[str, int] = {}
+        for _, _, lab in g.edges:
+            counts[lab] = counts.get(lab, 0) + 1
+        for _ in range(per_graph):
+            case_id += 1
+            kind = kinds[(case_id - 1) % len(kinds)]
+            nl_pair = bug3_pair = None
+            if kind == "nl" and used:
+                # p = rarest present label, q = any other present label
+                rare = min(counts, key=counts.get)
+                others = [x for x in used if x != rare]
+                q = rng.choice(others) if others else rare
+                nl_pair = (rare, q)
+            elif kind == "bug3" and len(used) >= 2:
+                p, q = rng.sample(used, 2)
+                bug3_pair = (p, q)
+            c = build_full_case(rng, alpha, kind, case_id, gid, present=used,
+                                nl_pair=nl_pair, bug3_pair=bug3_pair)
+            if c is None:
+                case_id -= 1
+                continue
+            c["ref_S"] = sorted(reachability_pairs(g, c["S"]))
+            c["ref_R"] = sorted(reachability_pairs(g, c["R"]))
+            c["S_text"] = to_mql(c["S"])
+            c["R_text"] = to_mql(c["R"])
+            cases.append(c)
+    return cases, graphs
+
+
+# ---------------------------------------------------------------------------
+# restricted var-length case generation (Neo4j / Kùzu)
+# ---------------------------------------------------------------------------
+
+def build_restricted_case(rng: random.Random, used: List[str], kind: str,
+                          case_id: int, gid: int, max_hi: int = 4):
+    if kind == "labelsub" and len(used) < 2:
+        return None
+    lab = rng.choice(used)
+    lo = rng.randint(0, 1)
+    hi = lo + rng.randint(1, 3)
+    hi = min(hi, max_hi)
+    if hi <= lo:
+        return None
+    if kind == "interval":
+        labels = [lab]
+        slo, shi = lo, hi - 1            # strict: drop the top length
+    else:  # labelsub: same interval, fewer allowed labels per step
+        k = min(len(used), 3)
+        big = sorted(rng.sample(used, k))
+        small = sorted(rng.sample(big, rng.randint(1, k - 1)))
+        if not small or len(small) == len(big):
+            small = big[:1]
+        labels_big, labels_small = big, small
+        slo, shi = lo, hi
+        labels = None                    # handled below
+    if kind == "interval":
+        S = Repeat(Atom(labels[0]), slo, shi)
+        R = Repeat(Atom(labels[0]), lo, hi)
+        lab_S, lab_R = labels[0], labels[0]
+    else:
+        S = Repeat(Alt([Atom(x) for x in labels_small]), slo, shi)
+        R = Repeat(Alt([Atom(x) for x in labels_big]), lo, hi)
+        lab_S, lab_R = "|".join(labels_small), "|".join(labels_big)
+    return {"case_id": case_id, "graph_id": gid, "kind": kind,
+            "S": S, "R": R, "ref_S": None, "ref_R": None,
+            "lab_S": lab_S, "lab_R": lab_R,
+            "I_S": f"[{slo},{shi}]", "I_R": f"[{lo},{hi}]"}
+
+
+def gen_restricted(n_graphs: int, per_graph: int, seed: int,
+                   kinds: List[str], max_hi: int = 4):
+    rng = random.Random(seed)
+    cases: List[dict] = []
+    graphs: Dict[int, Graph] = {}
+    case_id = 0
+    for gid in range(n_graphs):
+        g = gen_graph_varied(rng, ALPHABET)
+        graphs[gid] = g
+        if not g.edge_types:
+            continue
+        used = sorted(g.edge_types)
+        for _ in range(per_graph):
+            case_id += 1
+            kind = kinds[(case_id - 1) % len(kinds)]
+            c = build_restricted_case(rng, used, kind, case_id, gid, max_hi)
+            if c is None:
+                case_id -= 1
+                continue
+            c["ref_S"] = sorted(reachability_pairs(g, c["S"]))
+            c["ref_R"] = sorted(reachability_pairs(g, c["R"]))
+            c["S_text"] = f"{c['lab_S']}^{c['I_S']}"
+            c["R_text"] = f"{c['lab_R']}^{c['I_R']}"
+            cases.append(c)
+    return cases, graphs
+
+
+# ---------------------------------------------------------------------------
+# status bookkeeping
+# ---------------------------------------------------------------------------
+
+def status_for(S_eng, R_eng, ref_S, ref_R, flag_spurious_only: bool):
+    """Return (status, detail). ref_* are sets."""
+    flags = []
+    extra_S = S_eng - ref_S
+    miss_S = ref_S - S_eng
+    extra_R = R_eng - ref_R
+    miss_R = ref_R - R_eng
+    if flag_spurious_only:            # trail engines: under-approx is normal
+        if extra_S:
+            flags.append("s_ref_mismatch")
+        if extra_R:
+            flags.append("r_ref_mismatch")
+    else:
+        if extra_S or miss_S:
+            flags.append("s_ref_mismatch")
+        if extra_R or miss_R:
+            flags.append("r_ref_mismatch")
+    if not (S_eng <= R_eng):
+        flags.append("inclusion_mismatch")
+    detail = (f"s_extra={sorted(extra_S)[:6]} s_miss={sorted(miss_S)[:6]} "
+              f"r_extra={sorted(extra_R)[:6]} r_miss={sorted(miss_R)[:6]} "
+              f"S_notin_R={sorted(S_eng - R_eng)[:6]}")
+    return ("ok" if not flags else "_".join(flags)), detail
+
+
+def write_rows(out_csv: Path, rows: List[dict]):
+    with open(out_csv, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=["case_id", "graph_id", "kind",
+                                          "S", "R", "status", "detail"])
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: r.get(k, "") for k in
+                        ["case_id", "graph_id", "kind", "S", "R",
+                         "status", "detail"]})
+
+
+# ---------------------------------------------------------------------------
+# engine runners
+# ---------------------------------------------------------------------------
+
+def run_mdb(cases, graphs, out_csv, mismatch_dir, mdb_exe, work_dir, port):
+    from .mdb import MDB, MdbError
+
+    def pairs(rows):
+        out = set()
+        for row in rows:
+            if len(row) >= 2:
+                out.add((row[0], row[1]))
+        return out
+
+    by_g: Dict[int, list] = {}
+    for c in cases:
+        by_g.setdefault(c["graph_id"], []).append(c)
+    rows = []
+    mismatch_dir.mkdir(parents=True, exist_ok=True)
+    for gid, group in sorted(by_g.items()):
+        db = MDB(exe=mdb_exe, port=port, work_dir=work_dir)
+        try:
+            db.import_qm(gid, graphs[gid].to_qm())
+            db.start_server()
+        except MdbError as exc:
+            print(f"[g{gid}] db setup failed: {exc}")
+            db.close()
+            continue
+        try:
+            for c in group:
+                qS = f"MATCH (?a)=[{c['S_text']}]=>(?c) RETURN DISTINCT ?a,?c"
+                qR = f"MATCH (?a)=[{c['R_text']}]=>(?c) RETURN DISTINCT ?a,?c"
+                res = {}
+                for lab, q in (("S", qS), ("R", qR)):
+                    try:
+                        _, rowsq = db.run_query(q)
+                        res[lab] = pairs(rowsq)
+                    except MdbError as exc:
+                        if not db.is_alive():
+                            db.stop_server()
+                            try:
+                                db.start_server()
+                            except MdbError:
+                                res[lab] = None
+                            res.setdefault("crash", []).append(lab)
+                        else:
+                            res[lab] = None
+                            res.setdefault("qerr", []).append((lab, str(exc)[:120]))
+                if "crash" in res or "qerr" in res:
+                    rows.append({"case_id": c["case_id"], "graph_id": gid,
+                                 "kind": c["kind"], "S": c["S_text"],
+                                 "R": c["R_text"], "status": "query_error",
+                                 "detail": str(res)[:200]})
+                    continue
+                status, detail = status_for(
+                    res["S"], res["R"], set(c["ref_S"]), set(c["ref_R"]),
+                    flag_spurious_only=False)
+                if status != "ok":
+                    print(f"  [{c['case_id']}] {c['kind']} {status}: "
+                          f"{detail[:180]}")
+                    (mismatch_dir / f"case_{c['case_id']}.txt").write_text(
+                        json.dumps({"case_id": c["case_id"], "graph_id": gid,
+                                    "kind": c["kind"], "S": c["S_text"],
+                                    "R": c["R_text"],
+                                    "eng_S": sorted(res["S"]),
+                                    "eng_R": sorted(res["R"]),
+                                    "ref_S": sorted(set(c["ref_S"])),
+                                    "ref_R": sorted(set(c["ref_R"])),
+                                    "detail": detail}, indent=1),
+                        encoding="utf-8")
+                rows.append({"case_id": c["case_id"], "graph_id": gid,
+                             "kind": c["kind"], "S": c["S_text"],
+                             "R": c["R_text"], "status": status,
+                             "detail": detail if status != "ok" else ""})
+        finally:
+            db.close()
+    write_rows(out_csv, rows)
+
+
+def run_graphdb(cases, graphs, out_csv, mismatch_dir, endpoint, repo):
+    from .sparql_tester import SparqlEndpoint, graph_to_turtle
+    ep = SparqlEndpoint(endpoint, repo)
+    by_g: Dict[int, list] = {}
+    for c in cases:
+        by_g.setdefault(c["graph_id"], []).append(c)
+    rows = []
+    mismatch_dir.mkdir(parents=True, exist_ok=True)
+    pre = ep  # noqa - placeholder
+    for gid, group in sorted(by_g.items()):
+        ep.clear()
+        ep.load(graph_to_turtle(graphs[gid]))
+        for c in group:
+            PREFIX = "http://rpt.example.org#"
+            qS = (f"PREFIX : <{PREFIX}> SELECT ?a ?c WHERE "
+                  f"{{ ?a {c['S_text']} ?c }}")
+            qR = (f"PREFIX : <{PREFIX}> SELECT ?a ?c WHERE "
+                  f"{{ ?a {c['R_text']} ?c }}")
+            res = {}
+            ok = True
+            for lab, q in (("S", qS), ("R", qR)):
+                try:
+                    res[lab] = ep.select(q)
+                except Exception as exc:  # noqa: BLE001
+                    res[lab] = None
+                    ok = False
+                    res.setdefault("qerr", []).append(f"{lab}: {str(exc)[:120]}")
+            if not ok:
+                rows.append({"case_id": c["case_id"], "graph_id": gid,
+                             "kind": c["kind"], "S": c["S_text"],
+                             "R": c["R_text"], "status": "query_error",
+                             "detail": str(res.get("qerr"))[:200]})
+                continue
+            status, detail = status_for(
+                res["S"], res["R"], set(c["ref_S"]), set(c["ref_R"]),
+                flag_spurious_only=False)
+            if status != "ok":
+                print(f"  [{c['case_id']}] {c['kind']} {status}: {detail[:180]}")
+                (mismatch_dir / f"case_{c['case_id']}.txt").write_text(
+                    json.dumps({"case_id": c["case_id"], "graph_id": gid,
+                                "kind": c["kind"], "S": c["S_text"],
+                                "R": c["R_text"],
+                                "eng_S": sorted(res["S"]),
+                                "eng_R": sorted(res["R"]),
+                                "ref_S": sorted(set(c["ref_S"])),
+                                "ref_R": sorted(set(c["ref_R"])),
+                                "detail": detail}, indent=1), encoding="utf-8")
+            rows.append({"case_id": c["case_id"], "graph_id": gid,
+                         "kind": c["kind"], "S": c["S_text"],
+                         "R": c["R_text"], "status": status,
+                         "detail": detail if status != "ok" else ""})
+    write_rows(out_csv, rows)
+
+
+def graph_to_cypher_plain(graph: Graph, type_map: Dict[str, str]) -> str:
+    parts = []
+    for n in graph.nodes:
+        parts.append(f"CREATE (:N{{id:'{n}'}})")
+    for s, d, lab in graph.edges:
+        t = type_map[lab]
+        parts.append(f"MATCH (a:N{{id:'{s}'}}),(b:N{{id:'{d}'}})"
+                     f" CREATE (a)-[:{t}]->(b)")
+    return "\n".join(parts)
+
+
+def var_rel_str(lab: str, lo: int, hi: int, upper: bool = False) -> str:
+    toks = [x.upper() if upper else x for x in lab.split("|")]
+    return ":" + "|".join(toks) + f"*{lo}..{hi}"
+
+
+def run_neo4j(cases, graphs, out_csv, mismatch_dir, uri):
+    from .neo4j_tester import TYPE_MAP
+
+    class N4:
+        def __init__(self):
+            from neo4j import GraphDatabase
+            self.driver = GraphDatabase.driver(uri, auth=None)
+        def clear(self):
+            with self.driver.session() as s:
+                s.run("MATCH (n) DETACH DELETE n")
+        def load(self, cy):
+            with self.driver.session() as s:
+                for stmt in cy.splitlines():
+                    if stmt.strip():
+                        s.run(stmt)
+        def reach(self, q):
+            with self.driver.session() as s:
+                return {(str(r["a"]), str(r["c"])) for r in s.run(q)}
+        def close(self):
+            self.driver.close()
+
+    n4 = N4()
+    by_g: Dict[int, list] = {}
+    for c in cases:
+        by_g.setdefault(c["graph_id"], []).append(c)
+    rows = []
+    mismatch_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        for gid, group in sorted(by_g.items()):
+            n4.clear()
+            n4.load(graph_to_cypher_plain(graphs[gid], TYPE_MAP))
+            for c in group:
+                lo_S, hi_S = map(int, c["I_S"][1:-1].split(","))
+                lo_R, hi_R = map(int, c["I_R"][1:-1].split(","))
+                qS = (f"MATCH (a)-[{var_rel_str(c['lab_S'], lo_S, hi_S, True)}]"
+                      f"->(c) RETURN a.id AS a, c.id AS c")
+                qR = (f"MATCH (a)-[{var_rel_str(c['lab_R'], lo_R, hi_R, True)}]"
+                      f"->(c) RETURN a.id AS a, c.id AS c")
+                res = {}
+                for lab, q in (("S", qS), ("R", qR)):
+                    try:
+                        res[lab] = n4.reach(q)
+                    except Exception as exc:  # noqa: BLE001
+                        res[lab] = None
+                        res.setdefault("qerr", []).append(f"{lab}: {str(exc)[:100]}")
+                if "qerr" in res:
+                    rows.append({"case_id": c["case_id"], "graph_id": gid,
+                                 "kind": c["kind"], "S": c["S_text"],
+                                 "R": c["R_text"], "status": "query_error",
+                                 "detail": str(res["qerr"])[:200]})
+                    continue
+                status, detail = status_for(
+                    res["S"], res["R"], set(c["ref_S"]), set(c["ref_R"]),
+                    flag_spurious_only=True)
+                if status != "ok":
+                    print(f"  [{c['case_id']}] {c['kind']} {status}: "
+                          f"{detail[:180]}")
+                    (mismatch_dir / f"case_{c['case_id']}.txt").write_text(
+                        json.dumps({"case_id": c["case_id"], "graph_id": gid,
+                                    "kind": c["kind"], "S": c["S_text"],
+                                    "R": c["R_text"],
+                                    "eng_S": sorted(res["S"]),
+                                    "eng_R": sorted(res["R"]),
+                                    "ref_S": sorted(set(c["ref_S"])),
+                                    "ref_R": sorted(set(c["ref_R"])),
+                                    "detail": detail}, indent=1),
+                        encoding="utf-8")
+                rows.append({"case_id": c["case_id"], "graph_id": gid,
+                             "kind": c["kind"], "S": c["S_text"],
+                             "R": c["R_text"], "status": status,
+                             "detail": detail if status != "ok" else ""})
+    finally:
+        n4.close()
+    write_rows(out_csv, rows)
+
+
+def run_kuzu(cases, graphs, out_csv, mismatch_dir, workdir_root):
+    from .kuzu_tester import Kuzu
+
+    by_g: Dict[int, list] = {}
+    for c in cases:
+        by_g.setdefault(c["graph_id"], []).append(c)
+    rows = []
+    mismatch_dir.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix="sublang_kuzu_", dir=workdir_root))
+    kz = Kuzu(tmp)
+    try:
+        for gid, group in sorted(by_g.items()):
+            kz.load_graph(graphs[gid])
+            for c in group:
+                lo_S, hi_S = map(int, c["I_S"][1:-1].split(","))
+                lo_R, hi_R = map(int, c["I_R"][1:-1].split(","))
+                qS = (f"MATCH (x:N)-[r{var_rel_str(c['lab_S'], lo_S, hi_S)}]"
+                      f"->(y:N) RETURN DISTINCT x.id, y.id")
+                qR = (f"MATCH (x:N)-[r{var_rel_str(c['lab_R'], lo_R, hi_R)}]"
+                      f"->(y:N) RETURN DISTINCT x.id, y.id")
+                res = {}
+                for lab, q in (("S", qS), ("R", qR)):
+                    try:
+                        res[lab] = kz.pairs(q)
+                    except Exception as exc:  # noqa: BLE001
+                        res[lab] = None
+                        res.setdefault("qerr", []).append(f"{lab}: {str(exc)[:100]}")
+                if "qerr" in res:
+                    rows.append({"case_id": c["case_id"], "graph_id": gid,
+                                 "kind": c["kind"], "S": c["S_text"],
+                                 "R": c["R_text"], "status": "query_error",
+                                 "detail": str(res["qerr"])[:200]})
+                    continue
+                status, detail = status_for(
+                    res["S"], res["R"], set(c["ref_S"]), set(c["ref_R"]),
+                    flag_spurious_only=False)
+                if status != "ok":
+                    print(f"  [{c['case_id']}] {c['kind']} {status}: "
+                          f"{detail[:180]}")
+                    (mismatch_dir / f"case_{c['case_id']}.txt").write_text(
+                        json.dumps({"case_id": c["case_id"], "graph_id": gid,
+                                    "kind": c["kind"], "S": c["S_text"],
+                                    "R": c["R_text"],
+                                    "eng_S": sorted(res["S"]),
+                                    "eng_R": sorted(res["R"]),
+                                    "ref_S": sorted(set(c["ref_S"])),
+                                    "ref_R": sorted(set(c["ref_R"])),
+                                    "detail": detail}, indent=1),
+                        encoding="utf-8")
+                rows.append({"case_id": c["case_id"], "graph_id": gid,
+                             "kind": c["kind"], "S": c["S_text"],
+                             "R": c["R_text"], "status": status,
+                             "detail": detail if status != "ok" else ""})
+    finally:
+        kz.close()
+    write_rows(out_csv, rows)
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--engine", required=True,
+                    choices=["mdb", "graphdb", "neo4j", "kuzu"])
+    ap.add_argument("--graphs", type=int, default=6)
+    ap.add_argument("--per-graph", type=int, default=30)
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--mdb", default="/tmp/mdb/build/bin/mdb")
+    ap.add_argument("--endpoint", default="http://localhost:7200")
+    ap.add_argument("--repo", default="rpt")
+    ap.add_argument("--neo4j-uri", default="bolt://localhost:7687")
+    ap.add_argument("--out", type=Path)
+    ap.add_argument("--mismatch-dir", type=Path)
+    ap.add_argument("--kinds", default=None,
+                    help="comma list of kinds to run (full-RPE engines)")
+    ap.add_argument("--work-dir", type=Path,
+                    default=Path("/tmp/rpathtest_sublang"))
+    args = ap.parse_args(argv)
+
+    args.out = args.out or (REPO / "data" / "logs" / "sublang" /
+                            f"sublang_{args.engine}_s{args.seed}.csv")
+    args.mismatch_dir = args.mismatch_dir or (REPO / "data" / "logs" /
+                                              "sublang" /
+                                              f"mismatches_{args.engine}_s{args.seed}")
+    args.work_dir.mkdir(parents=True, exist_ok=True)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+
+    if args.engine in ("mdb", "graphdb"):
+        kinds = (args.kinds.split(",") if args.kinds else
+                 (["branch", "opt_tail", "g1", "bug3", "nl"]
+                  if args.engine == "mdb"
+                  else ["branch", "opt_tail", "g1", "nl"]))
+        cases, graphs = gen_full(args.graphs, args.per_graph, args.seed, kinds)
+        print(f"generated {len(cases)} full-RPE cases "
+              f"(kinds={kinds}, {args.graphs} graphs)")
+        if args.engine == "mdb":
+            run_mdb(cases, graphs, args.out, args.mismatch_dir, args.mdb,
+                    args.work_dir, port=7881)
+        else:
+            run_graphdb(cases, graphs, args.out, args.mismatch_dir,
+                        args.endpoint, args.repo)
+    else:
+        kinds = args.kinds.split(",") if args.kinds else \
+            ["interval", "labelsub"]
+        cases, graphs = gen_restricted(args.graphs, args.per_graph, args.seed,
+                                       kinds)
+        print(f"generated {len(cases)} restricted var-length cases "
+              f"(kinds={kinds})")
+        if args.engine == "neo4j":
+            run_neo4j(cases, graphs, args.out, args.mismatch_dir,
+                      args.neo4j_uri)
+        else:
+            run_kuzu(cases, graphs, args.out, args.mismatch_dir,
+                     args.work_dir)
+
+    counts = Counter()
+    for row in csv.DictReader(open(args.out, encoding="utf-8")):
+        counts[row["status"]] += 1
+    print(f"ran {sum(counts.values())} cases -> {args.out}")
+    print("status counts:", dict(counts))
+    return 0 if counts.get("ok", 0) == sum(counts.values()) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

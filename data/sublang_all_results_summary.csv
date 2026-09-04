@@ -1,0 +1,5 @@
+engine,seeds,cases,ok,r_ref_mismatch,query_error,mismatch_kinds
+graphdb,5,900,856,44,0,g1:29;opt_tail:15
+mdb,4,320,194,126,0,bug3:64;nl:62
+neo4j,6,993,993,0,0,
+kuzu,6,993,993,0,0,
