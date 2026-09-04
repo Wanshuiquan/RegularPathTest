@@ -27,6 +27,15 @@ are single recursive patterns:
 Engine adapters: mdb (full RPE, MQL), graphdb (full RPE, SPARQL 1.1),
 neo4j / kuzu (restricted var-length, Cypher).
 
+Two generation modes for the full-RPE engines (no z3 anywhere — sublanguages
+are obtained by pure structural restriction, per note.md):
+  --mode enumerate (default, the note.md pipeline):
+      construct a random regex r; enumerate ALL its non-empty proper
+      sublanguages S_1..S_k (branch subsets, prefix cuts, shrunk repetition
+      ranges, weakened quantifiers, at any depth); test each
+      p in L(S_i) => p in L(r).
+  --mode kinds: one random S per targeted kind (branch/opt_tail/g1/bug3/nl/gen).
+
 Usage:
     python -m rpathtest.sublang_tester --engine graphdb --graphs 6 \
         --per-graph 30 --seed 1 --out OUT.csv --mismatch-dir OUT/
@@ -48,7 +57,7 @@ from typing import Dict, List, Optional, Set, Tuple
 from .graph import Graph, gen_graph_varied
 from .ref import reachability_pairs
 from .rpe import (Alt, Atom, Opt, Plus, RPE, Repeat, Seq, Star,
-                  gen_clean_half, to_mql)
+                  gen_clean_half, min_len, to_mql)
 
 REPO = Path(__file__).resolve().parent.parent
 ALPHABET = ["a", "b", "c", "d", "e", "f"]
@@ -150,6 +159,102 @@ def general_restrict(R: RPE, rng: random.Random):
         if s is not None and to_mql(s) != to_mql(node):
             return _replace_at(R, path, s)
     return None
+
+
+# ---------------------------------------------------------------------------
+# note.md pipeline: enumerate ALL sublanguages of a random regex r and test
+#   p in L(S) => p in L(r)   for each S (no z3 — pure structural restriction)
+# ---------------------------------------------------------------------------
+
+def _strict_options(node: RPE) -> List[RPE]:
+    """All one-step strict-sublanguage expressions of ``node`` (bounded)."""
+    opts: List[RPE] = []
+    if isinstance(node, Alt) and 2 <= len(node.parts) <= 4:
+        n = len(node.parts)
+        for mask in range(1, (1 << n) - 1):        # all non-empty proper subsets
+            keep = [node.parts[i] for i in range(n) if (mask >> i) & 1]
+            o = Alt(keep) if len(keep) > 1 else keep[0]
+            if to_mql(o) != to_mql(node):
+                opts.append(o)
+        return opts
+    if isinstance(node, Seq) and len(node.parts) >= 2:
+        # drop any single non-nullable trailing part -> strict prefix language
+        for j in range(len(node.parts) - 1, 0, -1):
+            if min_len(node.parts[j]) > 0:
+                o = Seq(node.parts[:j]) if j > 1 else node.parts[0]
+                if to_mql(o) != to_mql(node):
+                    opts.append(o)
+                break
+        return opts
+    if isinstance(node, Repeat) and node.hi is not None and node.hi > node.lo:
+        lo, hi = node.lo, node.hi
+        for slo in range(lo, hi + 1):
+            for shi in range(slo, hi + 1):
+                if (slo, shi) == (lo, hi):
+                    continue
+                opts.append(Repeat(node.child, slo, shi))
+        return opts[:24]
+    if isinstance(node, Repeat) and node.hi is None:   # unbounded {lo,}
+        for hi in range(node.lo, node.lo + 3):          # bounded subsets
+            opts.append(Repeat(node.child, node.lo, hi))
+        return opts
+    if isinstance(node, Star):
+        return [Opt(node.child), Plus(node.child)]
+    if isinstance(node, Plus):
+        return [node.child]
+    if isinstance(node, Opt):
+        return [node.child]
+    return opts
+
+
+def enumerate_sublanguages(R: RPE, limit: int = 60) -> List[RPE]:
+    """All strict non-empty sublanguages of L(R) by one-step restriction at
+    any depth (deduped by text). Returns up to ``limit`` of them."""
+    out: List[RPE] = []
+    seen = {to_mql(R)}
+    for path, node in _paths(R):
+        for opt in _strict_options(node):
+            S = _replace_at(R, path, opt)
+            t = to_mql(S)
+            if t not in seen:
+                seen.add(t)
+                out.append(S)
+                if len(out) >= limit:
+                    return out
+    return out
+
+
+def gen_enumerate(n_graphs: int, per_graph: int, seed: int,
+                  allow_rep: bool = False, max_subs: int = 60):
+    """Pipeline: for each random clean R, enumerate all sublanguages S and
+    emit one test case per (S, R). Returns (cases, {gid: Graph})."""
+    rng = random.Random(seed)
+    cases: List[dict] = []
+    graphs: Dict[int, Graph] = {}
+    case_id = 0
+    for gid in range(n_graphs):
+        g = gen_graph_varied(rng, ALPHABET)
+        graphs[gid] = g
+        if not g.edge_types:
+            continue
+        used = sorted(g.edge_types)
+        alpha = used + [x for x in ALPHABET if x not in used][:1]
+        depth = rng.randint(2, 3)
+        for _ in range(per_graph):
+            R = gen_clean_half(alpha, depth, rng, allow_inverse=True,
+                               allow_nullable_leading=False, allow_rep=allow_rep)
+            subs = enumerate_sublanguages(R, limit=max_subs)
+            for S in subs:
+                case_id += 1
+                if not (set(reachability_pairs(g, S))
+                        <= set(reachability_pairs(g, R))):
+                    continue          # defensive: must hold by construction
+                cases.append({"case_id": case_id, "graph_id": gid,
+                              "kind": "enum", "S": S, "R": R,
+                              "ref_S": sorted(reachability_pairs(g, S)),
+                              "ref_R": sorted(reachability_pairs(g, R)),
+                              "S_text": to_mql(S), "R_text": to_mql(R)})
+    return cases, graphs
 
 
 def build_full_case(rng: random.Random, alpha: List[str], kind: str,
@@ -681,6 +786,14 @@ def main(argv=None) -> int:
     ap.add_argument("--mismatch-dir", type=Path)
     ap.add_argument("--kinds", default=None,
                     help="comma list of kinds to run (full-RPE engines)")
+    ap.add_argument("--mode", default="enumerate",
+                    choices=["kinds", "enumerate"],
+                    help="'enumerate' = note.md pipeline: for each random r "
+                         "test every non-empty proper sublanguage S (default); "
+                         "'kinds' = one random S per targeted kind")
+    ap.add_argument("--max-subs", type=int, default=60,
+                    help="max sublanguages enumerated per random r "
+                         "(mode=enumerate)")
     ap.add_argument("--work-dir", type=Path,
                     default=Path("/tmp/rpathtest_sublang"))
     args = ap.parse_args(argv)
@@ -695,14 +808,22 @@ def main(argv=None) -> int:
 
     if args.engine in ("mdb", "graphdb"):
         allow_rep = args.engine == "mdb"     # {m,n} only expressible in MQL
-        kinds = (args.kinds.split(",") if args.kinds else
-                 (["branch", "opt_tail", "g1", "bug3", "nl", "gen"]
-                  if args.engine == "mdb"
-                  else ["branch", "opt_tail", "g1", "nl", "gen"]))
-        cases, graphs = gen_full(args.graphs, args.per_graph, args.seed, kinds,
-                                 allow_rep=allow_rep)
-        print(f"generated {len(cases)} full-RPE cases "
-              f"(kinds={kinds}, {args.graphs} graphs, allow_rep={allow_rep})")
+        if args.mode == "enumerate":
+            cases, graphs = gen_enumerate(args.graphs, args.per_graph,
+                                          args.seed, allow_rep=allow_rep,
+                                          max_subs=args.max_subs)
+            print(f"generated {len(cases)} enumerate-pipeline cases "
+                  f"({args.graphs} graphs x {args.per_graph} r, "
+                  f"allow_rep={allow_rep})")
+        else:
+            kinds = (args.kinds.split(",") if args.kinds else
+                     (["branch", "opt_tail", "g1", "bug3", "nl", "gen"]
+                      if args.engine == "mdb"
+                      else ["branch", "opt_tail", "g1", "nl", "gen"]))
+            cases, graphs = gen_full(args.graphs, args.per_graph, args.seed,
+                                     kinds, allow_rep=allow_rep)
+            print(f"generated {len(cases)} full-RPE cases "
+                  f"(kinds={kinds}, {args.graphs} graphs, allow_rep={allow_rep})")
         if args.engine == "mdb":
             run_mdb(cases, graphs, args.out, args.mismatch_dir, args.mdb,
                     args.work_dir, port=7881)

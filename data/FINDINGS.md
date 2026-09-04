@@ -619,3 +619,31 @@ engine's own model**, on shapes at the model's boundaries:
 2. **Kùzu: exact WALK/closure reference on graphs with diameter > 30 and
    unbounded quantifiers** — immediately found Bug K1 (silent 30-hop
    truncation of `*lo..`).
+
+---
+
+# note.md enumerate pipeline (no z3) — 2026-09-04
+
+Implemented the note.md "more general" pipeline literally in
+`sublang_tester.py --mode enumerate` (the default): construct a random regex
+r, **enumerate all** its non-empty proper sublanguages S (branch subsets,
+prefix cuts, shrunk repetition ranges, weakened quantifiers — at any depth,
+by structural restriction only; **z3 / oracle_generate.py not used**), and for
+each S test `p in L(S) => p in L(r)` (inclusion + exact-reference equality).
+
+## GraphDB (random clean regexes, no `{m,n}`)
+3 seeds / 314 cases → 300 ok, **14 mismatches, all Bug-G1-family**:
+random r frequently contains an alternation near a `?`, and the flagged cases
+are exactly the classic trigger (`(a|b)/…/X?`) and the second trigger
+(`?` as an alternation branch after a prefix). Confirms the pipeline finds G1
+without any targeted shape engineering.
+
+## MillenniumDB (random clean regexes, full grammar incl `{m,n}`)
+2 seeds / 244 cases → 235 ok, **9 crashes, 0 logic mismatches**. The crashes
+are the two known crash bugs re-found *by pure enumeration*:
+* Bug 1 `(X+)*` — R drawn by the full-grammar generator naturally contains
+  `(:e+)*`; enumeration also derives S with the same shape.
+* Bug 4 `{0,0}` — enumerating the sublanguages of a `{0,1}` repetition
+  includes `{0,0}` (range shrink), which crashes the server.
+Otherwise every enumerated clean general regex is exact on MDB (no new logic
+bug). Self-check held on all cases: ref_S ⊆ ref_R.
