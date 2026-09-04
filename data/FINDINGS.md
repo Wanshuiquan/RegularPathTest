@@ -425,3 +425,41 @@ composition of consecutive variable-length patterns is a real constraint the
 engine must satisfy. Negative result recorded; Kùzu does not expose the full
 RPQ grammar (no bounded per-label step alternation beyond one label list, no
 regex/automaton paths), so only this fragment is testable.
+
+---
+
+# 5-hour long-run campaigns (GraphDB, Kùzu) — 2026-09-03/04
+
+Extended runs on the same oracles to stress-test over hours and hunt for new
+bug classes. Logs under gitignored `data/logs/graphdb_long/` and
+`data/logs/kuzu_long/`; summaries in `data/graphdb_long_summary.csv`,
+`data/kuzu_long_summary.csv`.
+
+## GraphDB — 5,170 seeds / 1,999,080 cases (300 min)
+Corpus configs rotated per seed for diversity (graphs × per-graph × depth =
+8×50×3, 10×40×4, 6×60×3). Self-healing: repo reset every 300 seeds, container
+restart on unresponsiveness or high error rate.
+
+| status | count |
+|---|---|
+| ok | 1,990,547 |
+| combined_ref_mismatch_split_ref_mismatch (comb==split ⊋ ref) | 6,954 |
+| oracle_mismatch_combined_ref_mismatch (comb ⊋ split, split==ref) | 1,570 |
+| oracle_mismatch_combined_ref_mismatch_split_ref_mismatch | 8 |
+| query_error | 1 |
+
+**8,532 mismatch cases — every one an over-approximation (no missing pairs
+anywhere in the 1.99M run), all matching Bug G1's `?`-after-alternation
+signature.** Verified: 0 rows with any `comb_miss`/`split_miss`; sampled cases
+across all three configs (incl. depth-4) regenerate exactly and 100% of
+engine-extra pairs have no witness in the exact product-BFS search. The 8
+triple-status cases are G1 instances where L1 *and* L2 each contain an
+alternation→`?` (both sub-queries over-approximate) plus extra combined-only
+extras — same root cause, richer shape. Mismatch counts per config:
+8×50×d3 = 3,481 · 10×40×d4 = 2,377 · 6×60×d3 = 2,674 (all configs trigger;
+d4 adds nesting but no new class). **No new GraphDB bug class found in 5h.**
+
+## Kùzu — 206 seeds / 79,680 cases (300 min)
+Corpus configs rotated (8×50, 10×40, 6×60). Result: **all 79,680 cases
+consistent (ok)** — no Kùzu bugs in the recursive-pattern fragment over the
+long run either.

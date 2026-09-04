@@ -1,0 +1,11 @@
+metric,value
+seeds,5170
+cases,1999080
+status_ok,1990547
+status_combined_ref_mismatch_split_ref_mismatch,6954
+status_oracle_mismatch_combined_ref_mismatch,1570
+status_oracle_mismatch_combined_ref_mismatch_split_ref_mismatch,8
+status_query_error,1
+mismatches_cfg_g6_p60_d3,2674
+mismatches_cfg_g8_p50_d3,3481
+mismatches_cfg_g10_p40_d4,2377
