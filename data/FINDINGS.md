@@ -556,6 +556,41 @@ context with multiple active continuation states — i.e. when the path contains
 an alternation before it, or the optional itself is a branch of an alternation
 reached after a prefix.**
 
+### G1 third trigger batch — randomized-corpus results (2026-09-04)
+
+The randomized campaign (`rpathtest/rand_campaign.py`, random graphs + random
+SPARQL paths, exact NFA reference, ~30k checks in the first smoke) found
+**79 NEW over-approximations / 29,945 checks (all on GraphDB, all containing
+`?`; zero `?`-free over-approximations)**. Controlled minimization on a live
+GraphDB with distinguishing graphs (long label-chains so `?`-vs-`*` differs)
+extends the trigger scope beyond the two earlier recordings:
+
+1. **Optional as an alternation branch at the very head of the path** (no
+   prefix) IS buggy when a continuation follows — earlier "usually exact at
+   the start" was graph-confounded (their graph could not distinguish):
+   `(:a?|:b)/:b`, `(:a?|:a)/:b`, `(:a|:a?)/:b`, `(:a?|:b?)/:b`,
+   `(:a?|:b)/:a` all return the `(:a*|…)/…` answer (extra nodes reachable
+   only by iterating the optional's label 2+ times).
+2. **Optional wrapping an alternation at the head, followed by an
+   alternation**: `((:a|:b))?/(:e|:b)/:b` behaves as `((:a|:b))*/(:e|:b)/:b`
+   (extra nodes). By contrast `((:a|:b))?` alone, `((:a|:b))?/:e`,
+   `((:a|:b))?/(:e/:b)` and `((:a|:b))?/:e/:b` are **exact** — the trigger
+   needs an alternation *immediately after* the optional-wrapped alternation.
+3. Frequent corpus shapes all reduce to the same `?`→`*` effect, e.g.
+   `((:a|:b))?/((:e/:b)|:e|:b)/:b`, `(:c?/(:c|(:b|:c))/:c)`,
+   `((:b))?/(^:b|:b)/:b`, `(^:b?/(:b|:e|:e))|(:e/:e)` (inverse optional at a
+   seq head inside an alternation branch also over-matches).
+4. Exact (negative) controls re-verified: `:a?`, `:a?/:b`, `(:a|:b)?`,
+   `(:a|:b)?/:b`, `(:a|:b)?/(:e/:b)/:b`, `(:a?|:b)` (no continuation) all
+   match the reference exactly.
+
+So the faithful (still empirical) statement is: **GraphDB evaluates `X?` as
+`X*` in any property-path position where an alternation is part of the
+"active state set" — as a preceding element, as the optional's own wrapped
+element, or as an alternation branch containing the optional — whenever the
+query continues after that alternation context.**  (This remains a *false
+positive* family: engine returns extra endpoint pairs, no missing pairs.)
+
 ---
 
 # Kùzu Bug K1 — unbounded recursive patterns silently truncate at 30 hops
