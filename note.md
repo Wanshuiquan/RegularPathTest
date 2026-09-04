@@ -129,3 +129,14 @@ negative*; MillenniumDB Bug 1 is a crash. The concat oracle catches the
 combined-vs-split inconsistency directly; the exact reference + witness
 search and the second-engine cross-check convert suspicions into confirmed
 engine bugs.
+
+
+----------------- more general ---------------- 
+
+if $L(A) \subseteq $L(B), then $p \in L(A) \implies p \in L(B)$.
+
+construct a random regular expression $r$
+
+enumerate all sublanguages of $r$ and not empty, not equal to $L(r)$.
+
+run testing $p \in L(r') \implies p \in L(r)$ for each sublanguage $L(r')$ of $L(r)$.
