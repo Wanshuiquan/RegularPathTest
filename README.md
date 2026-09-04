@@ -141,6 +141,18 @@ See [`data/FINDINGS.md`](data/FINDINGS.md) for the bug records found so far
   (combined == chain == singles == exact walk reference). Kùzu is **ANY-WALK**
   (unlike Neo4j's trail), so the composition oracle is not redundant there;
   no engine bugs found in this fragment (see FINDINGS.md).
+* **Kùzu Bug K1 (under-approximation):** unbounded recursive patterns silently
+  truncate at 30 hops. `[:f*0..]` on a 60-node `:f` chain returns 1395 pairs
+  (the exact ≤30 closure) instead of the full ANY-WALK closure (1830) — e.g.
+  `n0→n39` is missing. Explicit `*0..31` raises a binder error, but unbounded
+  `*0..`/`*1..` silently drop everything beyond 30 hops. Found by using an
+  exact closure reference on graphs with diameter > 30 (earlier ≤12-node
+  graphs never reached the cap).
+* **Semantics-exact references for var-length-only engines:** Neo4j was tested
+  against an exact TRAIL reference (edge-distinct walks) incl. self-loops /
+  parallel edges / cycles, undirected patterns, and separate-MATCH trail
+  composition — all exact (224 checks); Kùzu against exact WALK/closure on
+  large-diameter graphs (→ Bug K1). See FINDINGS.md for what to probe next.
 * **General sublanguage-inclusion oracle** (`rpathtest/sublang_tester.py`):
   for L(S) ⊊ L(R) assert engine(S) ⊆ engine(R) + exact-reference equality.
   MillenniumDB: reproduces Bugs 2 & 3 (126/320 cases, S exact, R wrong);

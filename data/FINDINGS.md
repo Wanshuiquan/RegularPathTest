@@ -555,3 +555,67 @@ element is evaluated as zero-or-more whenever its evaluation happens in a
 context with multiple active continuation states — i.e. when the path contains
 an alternation before it, or the optional itself is a branch of an alternation
 reached after a prefix.**
+
+---
+
+# Kùzu Bug K1 — unbounded recursive patterns silently truncate at 30 hops
+# (under-approximation)  — 2026-09-04
+
+Found by testing **unbounded** recursive patterns on graphs with diameter > 30
+against the exact ANY-WALK closure. All earlier Kùzu campaigns used graphs with
+≤ 12 nodes (diameter < 30), so the truncation never bound reachability — that is
+why the oracle looked clean before.
+
+## Reproducer
+```cypher
+// 60-node chain: n0 -:f-> n1 -:f-> ... -:f-> n59
+MATCH (x:N)-[r:f*0..]->(y:N) RETURN DISTINCT x.id, y.id
+```
+Declared semantics of `f*0..` = 0-or-more hops (unbounded): the exact ANY-WALK
+closure over the 60-chain is 1830 pairs (all i ≤ j). Kùzu returns **1395** —
+exactly the number of pairs within ≤ 30 hops (`Σ_i (min(i+30,59)-i+1) = 1395`).
+Pairwise witness: `n0 → n30` is returned, `n0 → n31` is NOT (needs 31 hops).
+
+## Inconsistency that makes it a bug (not just a limit)
+- explicit bound within cap: `f*0..30` → returns the full ≤30 closure (1395) ✓
+- explicit bound above cap: `f*0..31` → **binder error** ("Upper bound ... exceeds maximum: 30") — loud, documented
+- **unbounded** `f*0..` / `f*1..` → **silently** behaves like `*0..30`, dropping
+  every pair that requires > 30 hops, with no error.
+
+So `*lo..` (unbounded) does not mean unbounded: it silently under-approximates
+(returns no result at distance > 30), while the engine itself rejects an
+explicit bound > 30. Same truncation observed for `f*1..` (1-or-more).
+
+## Status
+Single confirmed logic bug (under-approximation / silent truncation). Not fixed
+in 0.11.3.
+
+---
+
+# Note — how to find bugs in the var-length-only engines (Neo4j / Kùzu)
+
+The original concat/sublanguage oracles were near-tautological on these two
+engines because:
+* **Neo4j** is *trail* semantics with relationship uniqueness that also spans
+  chained patterns in one MATCH — so "combined vs split" and "interval/label
+  subset inclusion" are redundant, and the WALK reference is only a trivial
+  superset check.
+* **Kùzu** is *walk* semantics but single recursive patterns; every reachable
+  pair on a small (≤12-node) graph is reachable in ≤ 11 hops, so nothing ever
+  hit its internal recursion cap.
+
+The discriminating approach = **semantics-exact reference matching the
+engine's own model**, on shapes at the model's boundaries:
+
+1. **Neo4j: exact TRAIL reference (edge-distinct walks).** Tested so far
+   (2026-09-04): single var-length on graphs with self-loops + parallel edges
+   + cycles (48/48 exact), undirected `-[T*]-` vs forward∪backward trail
+   (48/48), and two-separate-MATCH composition vs compose of per-segment trail
+   relations (uniqueness resets across MATCH clauses; 128/128). Neo4j passed
+   all of them — it is a faithful trail engine on these shapes. Remaining
+   unexplored Neo4j surfaces: QPP negation/type-expression edge cases, planner-
+   dependent equivalence between encodings on larger graphs, and very long
+   paths near internal caps.
+2. **Kùzu: exact WALK/closure reference on graphs with diameter > 30 and
+   unbounded quantifiers** — immediately found Bug K1 (silent 30-hop
+   truncation of `*lo..`).
