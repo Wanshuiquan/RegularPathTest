@@ -165,3 +165,14 @@ See [`data/FINDINGS.md`](data/FINDINGS.md) for the bug records found so far
   `{0,0}`) and re-triggered MDB Bug 1 via `(X+)*`; extended **GraphDB G1** to a
   second trigger — `X?` as a branch of an alternation reached after a prefix
   (`:a/(:f?|:e)` == `:a/(:f*|:e)`, minimal reproducer confirmed vs RDFLib).
+* **Randomized 10h campaigns** (`rpathtest/rand_campaign.py`, 2026-09-05):
+  ~13.95M random checks (new random graph + new random path queries per
+  cycle, exact NFA reference cross-validated 5000× against an independent
+  relational interpreter). Kuzu 3.0M / Neo4j 2.8M: **all exact, no new
+  bugs**; GraphDB 8.1M: 32,869 mismatches, **all `?`-containing
+  over-approximations of the G1 family** (no `?`-free over-approx, no
+  under-approx) — extends G1 to a third trigger batch (optional as an
+  alternation branch at the path head with a continuation, and
+  `(A|B)?/(C|D)` heads). Known-bug signatures are auto-classified; the
+  campaigns are built to *maximize random coverage* rather than replay
+  known bugs. Details + minimal witnesses in `data/FINDINGS.md`.

@@ -701,3 +701,45 @@ are the two known crash bugs re-found *by pure enumeration*:
   includes `{0,0}` (range shrink), which crashes the server.
 Otherwise every enumerated clean general regex is exact on MDB (no new logic
 bug). Self-check held on all cases: ref_S ⊆ ref_R.
+
+---
+
+# Randomized 10h campaigns (rand_campaign.py) — 2026-09-05 result
+
+Random graph + random path-query fuzzing (replaces fixed benchmark-graph
+replay; no known-bug re-triggering by design). Per cycle a brand-new random
+graph (layered/perm-DAG/diamond-chain/cyclic; 6-120 nodes; 2-4 labels) plus a
+batch of new random queries; exact NFA walk reference (cross-validated 5000
+iterations vs an independent relational interpreter, 0 mismatches). Guard:
+walk-count DP cap 50k skips path-explosive queries (both Neo4j trail
+enumeration and Kuzu multi-segment recursion hang on high-branching/long
+patterns). Kuzu: fresh DB per cycle (reload segfault workaround).
+
+## Totals (10h each, 2026-09-04 ~17:55 -> 2026-09-05 ~03:55)
+| engine | checks | ok | new anomalies | known | query/load errors |
+|---|---|---|---|---|---|
+| Kuzu    | 3,015,420 | 3,015,420 | 0 | - | 0 |
+| Neo4j   | 2,799,626 | 2,799,626 | 0 | - | 0 |
+| GraphDB | 8,136,897 | 8,104,028 | 0 | 32,869 known_g1 | 0 |
+
+~13.95M random checks total. Anomaly CSVs (data/logs/rand/rand_{engine}.csv,
+gitignored; all cases reproducible by engine/seed/cycle/qid/start).
+
+## Conclusions
+1. **Kuzu**: 3.0M random bounded cases, all exact -> the ONLY Kuzu defect
+   found across every campaign remains K1 (unbounded 30-hop silent truncation);
+   bounded recursion (hi<=12) is faithful ANY-WALK on random cyclic graphs.
+2. **Neo4j**: 2.8M random acyclic-graph cases, all exact (bounded var-length +
+   multi-type + chained anonymous hops) -> trail semantics faithful on this
+   surface; no new bug.
+3. **GraphDB**: every one of 32,869 mismatches is an over-approximation and
+   contains a `?`; **no `?`-free over-approx, no under-approx, no diff** in
+   8.1M checks. 21,330 distinct query texts -> the `X?`-as-`X*` defect
+   (G1 family, see "G1 third trigger batch" above) is GraphDB's dominant
+   false-positive class and is far broader than the original trigger. No
+   second independent logic bug surfaced.
+4. Methodological: with a validated exact reference, massive random corpora
+   cleanly separate "engine faithful" (Kuzu bounded / Neo4j trail) from
+   "single known defect family" (GraphDB `?`), so remaining GraphDB risk is
+   concentrated in `?`-adjacent shapes (worth deeper targeted work) and Neo4j
+   in untested surfaces (QPP negation, near-cap long paths).
