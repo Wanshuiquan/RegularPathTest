@@ -194,6 +194,8 @@ def run(engine: str, hours: float, seed: int, dataset_dir: Path,
     def record(case, st, status, cls, eS, eR, rS, rR, detail):
         stats["total"] += 1
         stats[status] += 1
+        if cls:
+            stats["known_g1"] += 1
         if status != "ok":
             w.writerow([case_id, case.get("kind", ""), st, case.get("S_text",
                         ""), case.get("R_text", ""), status, cls, len(eS),
@@ -277,9 +279,16 @@ def run(engine: str, hours: float, seed: int, dataset_dir: Path,
                     flags.append("inclusion_mismatch")
                 status = "ok" if not flags else "_".join(flags)
                 cls = ""
-                if engine == "graphdb" and "r_ref_mismatch" in flags and \
-                        "?" in case["R_text"] and eR > rR:
-                    cls = "known_g1"          # GraphDB ?-as-* family
+                # GraphDB ?-as-* (G1) family: an over-approximation on a
+                # query whose text contains a '?' (verified at scale: also
+                # fires on the sublanguage query S, e.g. X?/(A|B) at head).
+                if engine == "graphdb":
+                    if ("s_ref_mismatch" in flags and "?" in case["S_text"]
+                            and eS > rS):
+                        cls = "known_g1"
+                    elif ("r_ref_mismatch" in flags
+                            and "?" in case["R_text"] and eR > rR):
+                        cls = "known_g1"
                 if status != "ok" and not cls:
                     stats["new"] += 1
                     print(f"[{engine}] NEW {status} case={case_id} "

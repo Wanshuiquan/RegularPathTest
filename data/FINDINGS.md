@@ -743,3 +743,50 @@ gitignored; all cases reproducible by engine/seed/cycle/qid/start).
    "single known defect family" (GraphDB `?`), so remaining GraphDB risk is
    concentrated in `?`-adjacent shapes (worth deeper targeted work) and Neo4j
    in untested surfaces (QPP negation, near-cap long paths).
+
+---
+
+# GraphDB G1 on a real-world graph — soc-Pokec, random labels (2026-09-06)
+
+Ran the sublanguage-inclusion strategy per fixed start on a **real** graph:
+soc-Pokec follow-edges (SNAP), deterministic 3M-edge subsample / 1,133,352
+nodes, 10 random labels (a-j). `rpathtest/pokec_sublang.py` loads the graph
+once per engine; per case: random R, true sublanguage S (general_restrict),
+checks engine(S)==ref and engine(S)<=engine(R) per start (NFA walk reference
+per start validated 2880x vs reachability_pairs).
+
+## 4h totals
+- Kùzu   625,540 checks  -> all exact (interval/labelsub), 0 anomalies
+- Neo4j  602,460 checks  -> all exact, 0 anomalies
+- GraphDB 5,647 checks   -> 5,583 ok, 113 capped (ref too big), 5 query
+  errors (server read-timeouts), and the rest are **known_g1** (G1 `?`-as-`*`)
+  after re-classification below.
+
+## Confirmed: G1 `?`-as-`*` reproduces at scale and also on the SUBLANGUAGE S
+Two cases were initially flagged NEW because the defect showed up on the S
+query (engine(S) > ref(S)) while R (built with `*` instead of `?`) was exact.
+Verified live against the loaded Pokec repo:
+```
+S = :f?/(:e|:e|:a/:g)/(^:f|:e|:i)     start 552585 -> eng 2, ref 0   (extra
+    853072, 862664 reachable only by two :f steps)
+R = :f*/(:e|:e|:a/:g)/(^:f|:e|:i)     -> eng 2, ref 2 (exact)
+S = (^:c*|:a/:e/^:g|:f|:h|:h)/:a?/^:f+/:g/(:f/^:j/^:d)+  start 470819
+    -> eng 676, ref 562  (the 114 extra = :a? iterated as :a*)
+R = (^:c*|:a/:e/^:g|:f|:h|:h)/:a*/^:f+/:g/(:f/^:j/^:d)+  -> eng 676 (exact)
+```
+Minimal live witness on the real graph (start 541638):
+```
+:f?/(:e|:b)  -> eng 4, ref 2   (extra 624235, 653835; = :f*/(:e|:b) result)
+:f*/(:e|:b)  -> eng 4, ref 4   (exact)
+```
+i.e. **`X?` at the head of a path followed by an alternation is evaluated as
+`X*`** — a new subshape of the G1 family (earlier third-trigger batch recorded
+`(A?|B)/Z` heads and `(A|B)?/(C|D)`; this adds plain `X?/(C|D)`). No
+`?`-free over-approximation was observed anywhere (as in the synthetic runs).
+
+## Operational note
+A few heavy nested-quantifier queries (e.g. `(:j|:j+|:h/:e)+`, `:i+` over a
+long prefix) made GraphDB unresponsive enough that subsequent simple queries
+timed out at 300 s (5 query_error rows clustered at run end) -- a
+performance/DoS characteristic of deeply nested `+`/`*` on the 3M-edge graph,
+not a logic discrepancy.
