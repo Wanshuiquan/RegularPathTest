@@ -4,3 +4,8 @@ __pycache__/
 
 # raw experiment logs / corpora / per-case mismatch reports (regenerable)
 data/logs/
+
+# Agent work 
+
+Agent.md 
+copilot-work/
